@@ -31,10 +31,10 @@ async function check() {
     });
     await page.goto('https://www.youtube.com/watch?v=joNO7J8609s');
     await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
-    const session = await ctx.newCDPSession(page);
-    const {targetInfo} = await session.send('Target.getTargetInfo');
     const browserSession = await ctx.browser().newBrowserCDPSession();
-    await browserSession.send('Extensions.triggerAction', {id: new URL(worker.url()).hostname, targetId: targetInfo.targetId});
+    const {targetInfos} = await browserSession.send('Target.getTargets', {filter: [{type:'tab'}]});
+    assert.equal(targetInfos.length, 1);
+    await browserSession.send('Extensions.triggerAction', {id: new URL(worker.url()).hostname, targetId: targetInfos[0].targetId});
     await page.getByRole('button', {name: '全屏', exact: true}).click();
     await page.waitForFunction(() => {
       const surface = document.querySelector('#movie_player');
