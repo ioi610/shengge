@@ -47,8 +47,15 @@ jobs:
         run: |
           xcrun simctl shutdown "$DEVICE"
           runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import sys,json;print(next(r["identifier"] for r in reversed(json.load(sys.stdin)["runtimes"]) if ".iOS-" in r["identifier"]))')
-          type=$(xcrun simctl list devicetypes -j | python3 -c 'import sys,json;print(next(d["identifier"] for d in reversed(json.load(sys.stdin)["devicetypes"]) if "iPad" in d["name"] and "Pro" in d["name"]))')
-          ipad=$(xcrun simctl create ShenggeTablet "$type" "$runtime")
+          ipad=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next((d["udid"] for d in json.load(sys.stdin)["devices"].get(sys.argv[1],[]) if d["name"].startswith("iPad")), ""))' "$runtime")
+          if [ -z "$ipad" ]; then
+            types=$(xcrun simctl list runtimes available -j | python3 -c 'import sys,json; r=next(r for r in json.load(sys.stdin)["runtimes"] if r["identifier"]==sys.argv[1]); print("\n".join(d["identifier"] for d in r["supportedDeviceTypes"] if "iPad" in d["name"]))' "$runtime")
+            while IFS= read -r type; do
+              if ipad=$(xcrun simctl create ShenggeTablet "$type" "$runtime"); then break; fi
+            done <<< "$types"
+          fi
+          test -n "$ipad"
+          echo "DEVICE=$ipad" >> "$GITHUB_ENV"
           xcrun simctl boot "$ipad"
           xcrun simctl bootstatus "$ipad" -b
           xcodebuild test -project ios/Shengge.xcodeproj -scheme Shengge -configuration Release -destination "platform=iOS Simulator,id=$ipad" -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 -derivedDataPath build/sim
