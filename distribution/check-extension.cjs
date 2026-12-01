@@ -8,9 +8,9 @@ const {chromium} = require(require.resolve('playwright-core', {paths: [dependenc
 async function check() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'shengge-extension-'));
   const ctx = await chromium.launchPersistentContext(profile, {
-    executablePath, chromiumSandbox: true, headless: false,
+    executablePath, chromiumSandbox: true, headless: false, viewport: null,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--load-extension=' + extension, '--no-first-run'],
+    args: ['--enable-unsafe-extension-debugging', '--load-extension=' + extension, '--no-first-run'],
   });
   try {
     const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
@@ -20,6 +20,31 @@ async function check() {
     await page.goto(new URL('index.html', worker.url()).href);
     await page.locator('body').waitFor();
     assert.ok((await page.locator('body').innerText()).trim());
+    // Exercise the shipped toolbar action on an offline, repeatable video page.
+    const videoFile = path.resolve(__dirname, '../tests/fixtures/media/cafe.mp4');
+    await page.route('https://www.youtube.com/**', async route => {
+      if (new URL(route.request().url()).pathname === '/cafe.mp4') {
+        await route.fulfill({path: videoFile, contentType: 'video/mp4'});
+      } else {
+        await route.fulfill({contentType: 'text/html', body: '<div id="movie_player" style="position:relative;width:640px;height:360px"><video width="640" height="360" src="/cafe.mp4" preload="auto"></video></div>'});
+      }
+    });
+    await page.goto('https://www.youtube.com/watch?v=joNO7J8609s');
+    await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
+    const session = await ctx.newCDPSession(page);
+    const {targetInfo} = await session.send('Target.getTargetInfo');
+    const browserSession = await ctx.browser().newBrowserCDPSession();
+    await browserSession.send('Extensions.triggerAction', {id: new URL(worker.url()).hostname, targetId: targetInfo.targetId});
+    await page.getByRole('button', {name: '全屏', exact: true}).click();
+    await page.waitForFunction(() => {
+      const surface = document.querySelector('#movie_player');
+      const rect = surface.querySelector('video').getBoundingClientRect();
+      return document.fullscreenElement === surface && surface.querySelector('#shengge-panel') &&
+        Math.abs(rect.width-innerWidth)<1 && Math.abs(rect.height-innerHeight)<1;
+    });
+    await page.getByRole('button', {name: '退出全屏', exact: true}).click();
+    await page.waitForFunction(() => !document.fullscreenElement && document.querySelector('video').getBoundingClientRect().width === 640);
+
   } finally {
     await ctx.close();
     fs.rmSync(profile, {recursive: true, force: true});

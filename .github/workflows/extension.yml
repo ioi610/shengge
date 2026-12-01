@@ -22,9 +22,11 @@ jobs:
         run: |
           unzip -q release/Shengge-Chrome.zip -d "$RUNNER_TEMP/Extension"
           npm install --prefix "$RUNNER_TEMP/sg-smoke" playwright-core@1.56.1
-          pw="$RUNNER_TEMP/sg-smoke/node_modules/playwright-core"
-          node "$pw/cli.js" install chromium
-          browser=$(node -p "require(process.argv[1]).chromium.executablePath()" "$pw")
-          xvfb-run -a node distribution/check-extension.cjs "$browser" "$RUNNER_TEMP/Extension/extension" "$RUNNER_TEMP/sg-smoke"
+          curl -fLsS --retry 3 https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.36/linux64/chrome-linux64.zip -o "$RUNNER_TEMP/chrome.zip"
+          echo "dba9cc838e1ce269c33ea68170881127bd15d078fc3ca5891c90802819a4d7c7  $RUNNER_TEMP/chrome.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP"
+          sudo apt-get update -qq
+          sudo apt-get install -y openbox
+          xvfb-run -a -s "-screen 0 1600x1000x24" sh -ec 'openbox >/tmp/shengge-wm.log 2>&1 & exec node distribution/check-extension.cjs "$RUNNER_TEMP/chrome-linux64/chrome" "$RUNNER_TEMP/Extension/extension" "$RUNNER_TEMP/sg-smoke"'
       - run: gh release upload "$TAG" release/Shengge-Chrome.zip --clobber
         env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.tag }}'}

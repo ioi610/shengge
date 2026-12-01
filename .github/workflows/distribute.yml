@@ -69,12 +69,15 @@ jobs:
           Expand-Archive release/Shengge-Windows-x64.zip "$env:RUNNER_TEMP/Portable"
           python desktop/portable/check-launch.py "$env:RUNNER_TEMP/Portable/Shengge/Shengge.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node desktop/portable/smoke.cjs "$env:RUNNER_TEMP/Portable/Shengge" "$env:RUNNER_TEMP/sg-smoke"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh release upload "$env:TAG" release/Shengge-Windows-x64-Setup.exe release/Shengge-Windows-x64.zip --clobber
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y ./release/*.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y openbox ./release/*.deb
           xvfb-run -a python3 desktop/portable/check-launch.py /opt/shengge/Shengge
-          xvfb-run -a node desktop/portable/smoke.cjs /opt/shengge "$RUNNER_TEMP/sg-smoke"
+          xvfb-run -a -s "-screen 0 1600x1000x24" sh -ec 'openbox >/tmp/shengge-wm.log 2>&1 & exec node desktop/portable/smoke.cjs /opt/shengge "$RUNNER_TEMP/sg-smoke"'
           gh release upload "$TAG" release/*.deb --clobber
   extension:
     uses: ./.github/workflows/extension.yml

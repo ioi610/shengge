@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | macOS 13+ · Apple 芯片 | [下载本机编译安装包（ZIP）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-macOS-arm64-source.zip) | 需要 Apple 命令行工具。解压后按下方步骤安装。 |
 | Windows x64 | [下载安装程序（EXE）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Windows-x64-Setup.exe) · [下载便携版（ZIP）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Windows-x64.zip) | 双击安装程序，从开始菜单打开。使用便携版时，完整解压后运行 `Shengge.exe`。 |
-| Linux · Debian / Ubuntu x86-64 | [下载 DEB 安装包](https://github.com/ioi610/shengge/releases/latest/download/shengge_0.3.6_amd64.deb) | 在下载目录运行 `sudo apt install ./shengge_0.3.6_amd64.deb`。 |
+| Linux · Debian / Ubuntu x86-64 | [下载 DEB 安装包](https://github.com/ioi610/shengge/releases/latest/download/shengge_0.3.7_amd64.deb) | 在下载目录运行 `sudo apt install ./shengge_0.3.7_amd64.deb`。 |
 | iPhone / iPad · iOS 16+ | [下载 Xcode 工程](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iOS-Xcode.zip) · [下载模拟器版](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iOS-Simulator.zip) | 真机安装需要签名。在 Mac 上用 Xcode 打开工程，选择自己的 Team、Bundle Identifier 和已连接的设备，然后运行。 |
 | Chrome 桌面扩展 · 137+ | [下载 Chrome 扩展（ZIP）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Chrome.zip) | 解压，在 `chrome://extensions` 开启「开发者模式」，点「加载已解压的扩展程序」，选中 `extension` 文件夹。 |
 
@@ -28,6 +28,12 @@ open "$HOME/Applications/声格.app"
 ```
 
 此方式适用于 macOS 13 及以上的 Apple 芯片 Mac，包内含 Brave Software 原厂签名并经 Apple 公证的播放器运行时，以及离线语音模型。新版会继续使用当前用户的学习记录。当前公开版采用本机编译安装，尚未提供 Apple 公证的拖放安装包。
+
+## 播放时全屏
+
+- 桌面版点播放器下方的「全屏」，也可以双击画面或按 F。按 Esc 退出。
+- Chrome 扩展在原视频页打开声格后，点练习工具栏的全屏图标。再点一次或按 Esc 退出。
+- iPhone 和 iPad 点视频右上角的双箭头。可以转为横屏，在同一画面看字幕、跟读和接话，再点双箭头返回列表布局。
 
 ## 第一次练习
 

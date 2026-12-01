@@ -13,7 +13,7 @@ const executablePath = process.argv[4] || path.join(root, 'runtime', process.pla
 async function check() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'shengge-smoke-'));
   const ctx = await chromium.launchPersistentContext(profile, {
-    executablePath, chromiumSandbox: true, headless: false,
+    executablePath, chromiumSandbox: true, headless: false, viewport: null,
     ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--load-extension=' + training, '--no-first-run'],
   });
@@ -21,6 +21,15 @@ async function check() {
     const page = ctx.pages()[0];
     await page.goto(pathToFileURL(path.join(resources, 'ui', 'training-launch.html')).href + '#home');
     await page.locator('.card').first().click();
+    await page.getByRole('button', {name: '全屏', exact: true}).click();
+    await page.waitForFunction(() => {
+      const rect = document.querySelector('[data-sg-surface] video')?.getBoundingClientRect();
+      return matchMedia('(display-mode: fullscreen)').matches && rect &&
+        Math.abs(rect.left) < 1 && Math.abs(rect.top) < 1 &&
+        Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.height - innerHeight) < 1;
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !matchMedia('(display-mode: fullscreen)').matches);
     for (const mode of ['shadow', 'cue']) {
       await page.locator(`[data-mode=${mode}]:enabled`).click();
       await page.locator(`[data-mode=${mode}][aria-pressed=true]`).waitFor();

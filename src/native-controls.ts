@@ -35,7 +35,6 @@ export class NativeControls {
    {icon:'settings',label:'YouTube 设置（清晰度等）',selector:'.ytp-settings-button',menu:'.ytp-settings-menu'},
    {icon:'wide',label:'剧场模式',selector:'.ytp-size-button'},
    {icon:'pip',label:'迷你播放器',selector:'.ytp-miniplayer-button'},
-   {icon:'fullscreen',label:'全屏／退出全屏',selector:'.ytp-fullscreen-button'},
   ]:[
    {icon:'quality',label:'清晰度',selector:'.bpx-player-ctrl-quality',menu:'.bpx-player-ctrl-quality-menu'},
    {icon:'settings',label:'B站播放器设置',selector:'.bpx-player-ctrl-setting',menu:'.bpx-player-ctrl-setting-box'},
@@ -44,9 +43,9 @@ export class NativeControls {
    {icon:'pip',label:'画中画',selector:'.bpx-player-ctrl-pip'},
    {icon:'wide',label:'宽屏模式',selector:'.bpx-player-ctrl-wide'},
    {icon:'webscreen',label:'网页全屏',selector:'.bpx-player-ctrl-web'},
-   {icon:'fullscreen',label:'全屏／退出全屏',selector:'.bpx-player-ctrl-full'},
   ];
   for(const action of actions){
+   if(desktopTraining&&['wide','webscreen'].includes(action.icon))continue;
    const control=compactButton(action.icon,action.label,()=>{
     const target=this.surface.querySelector<HTMLElement>(action.selector);if(!target)return;
     if(action.menu){
@@ -56,6 +55,24 @@ export class NativeControls {
     }else{this.closeMenu();target.click();}
    },action.menu?{'aria-haspopup':'true','aria-expanded':'false'}:{});
    this.controls.push({control,selector:action.selector});this.root.append(control);
+  }
+  if(!desktopTraining){
+   const error=h('span',{role:'alert',hidden:true});
+   const full=compactButton('fullscreen','全屏',async()=>{
+    try{
+     error.hidden=true;
+     if(document.fullscreenElement)await document.exitFullscreen();
+     else await this.surface.requestFullscreen();
+    }catch{error.textContent='未能切换全屏，请在原视频页面重试。';error.hidden=false;}
+   });
+   const sync=()=>{
+    const active=!!document.fullscreenElement;
+    const label=active?'退出全屏':'全屏';
+    full.setAttribute('aria-pressed',String(active));full.setAttribute('aria-label',label);full.setAttribute('data-tooltip',label);
+   };
+   this.surface.setAttribute('data-sg-extension-player','');
+   document.addEventListener('fullscreenchange',sync,{signal});
+   sync();this.root.append(full,error);
   }
   this.syncControls();
   this.changes=new MutationObserver(()=>{if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=0;this.syncControls();});});
@@ -94,5 +111,5 @@ export class NativeControls {
   if(this.menuIsYoutube&&this.nativeTrigger?.getAttribute('aria-expanded')==='true')this.nativeTrigger.click();
   this.menu=undefined;this.anchor=undefined;this.nativeTrigger=undefined;
  }
- dispose(){this.closeMenu();this.changes.disconnect();cancelAnimationFrame(this.frame);this.abort.abort();this.resize.disconnect();this.root.remove();}
+ dispose(){this.surface.removeAttribute('data-sg-extension-player');this.closeMenu();this.changes.disconnect();cancelAnimationFrame(this.frame);this.abort.abort();this.resize.disconnect();this.root.remove();}
 }

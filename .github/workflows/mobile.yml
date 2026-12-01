@@ -9,7 +9,7 @@ permissions:
 jobs:
   ios:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       TAG: ${{ inputs.release_tag }}
       GH_TOKEN: ${{ github.token }}
@@ -42,6 +42,16 @@ jobs:
         timeout-minutes: 7
         run: |
           xcodebuild test -project ios/Shengge.xcodeproj -scheme Shengge -configuration Release -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 -derivedDataPath build/sim -resultBundlePath "$RUNNER_TEMP/Practice.xcresult"
+      - name: Verify fullscreen on iPad
+        timeout-minutes: 12
+        run: |
+          xcrun simctl shutdown "$DEVICE"
+          runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import sys,json;print(next(r["identifier"] for r in reversed(json.load(sys.stdin)["runtimes"]) if ".iOS-" in r["identifier"]))')
+          type=$(xcrun simctl list devicetypes -j | python3 -c 'import sys,json;print(next(d["identifier"] for d in reversed(json.load(sys.stdin)["devicetypes"]) if "iPad" in d["name"] and "Pro" in d["name"]))')
+          ipad=$(xcrun simctl create ShenggeTablet "$type" "$runtime")
+          xcrun simctl boot "$ipad"
+          xcrun simctl bootstatus "$ipad" -b
+          xcodebuild test -project ios/Shengge.xcodeproj -scheme Shengge -configuration Release -destination "platform=iOS Simulator,id=$ipad" -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 -derivedDataPath build/sim
       - name: Collect simulator state
         if: always()
         run: |

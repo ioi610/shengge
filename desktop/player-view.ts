@@ -17,19 +17,26 @@ const surfaceCSS=`
 [data-sg-hide-danmaku] :is(${danmakuLayers}){display:none!important}
 :is([data-sg-captions-off],[data-sg-surface]:has([data-shengge-subtitles][data-caption-visible])) :is(.ytp-caption-window-container,.bpx-player-subtitle-wrap,.bilibili-player-video-subtitle){display:none!important}
 :is([data-sg-captions-off],[data-sg-surface]:has([data-shengge-subtitles][data-caption-visible])) video::cue{color:transparent!important;background:transparent!important;text-shadow:none!important}
-html[data-sg-player]:not(:fullscreen){overflow:hidden!important}
-html[data-sg-player]:not(:fullscreen) body{overflow:hidden!important}
-html[data-sg-player]:not(:fullscreen) :is(html,body,body *):has([data-sg-surface]){transform:none!important;translate:none!important;scale:none!important;contain:none!important;filter:none!important;perspective:none!important;opacity:1!important;clip-path:none!important;isolation:auto!important;z-index:auto!important;overflow:visible!important;will-change:auto!important;container-type:normal!important}
-html[data-sg-player]:not(:fullscreen) body *:not(:has([data-sg-surface])):not([data-sg-surface]):not([data-sg-surface] *){visibility:hidden!important;pointer-events:none!important}
-html[data-sg-player]:not(:fullscreen) [data-sg-surface]{position:fixed!important;inset:auto!important;left:var(--sg-x)!important;top:var(--sg-y)!important;width:var(--sg-w)!important;height:var(--sg-h)!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;z-index:2147483646!important;overflow:hidden!important;background:#050607!important;border-radius:12px!important}
-html[data-sg-player]:not(:fullscreen) [data-sg-surface] video{object-fit:contain!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;left:0!important;top:0!important}
-html[data-sg-player]:not(:fullscreen) [data-sg-surface] .html5-video-container{width:100%!important;height:100%!important}
+html[data-sg-player]{overflow:hidden!important}
+html[data-sg-player] body{overflow:hidden!important}
+html[data-sg-player] :is(html,body,body *):has([data-sg-surface]){transform:none!important;translate:none!important;scale:none!important;contain:none!important;filter:none!important;perspective:none!important;opacity:1!important;clip-path:none!important;isolation:auto!important;z-index:auto!important;overflow:visible!important;will-change:auto!important;container-type:normal!important}
+html[data-sg-player] body *:not(:has([data-sg-surface])):not([data-sg-surface]):not([data-sg-surface] *){visibility:hidden!important;pointer-events:none!important}
+html[data-sg-player] [data-sg-surface]{position:fixed!important;inset:auto!important;left:var(--sg-x)!important;top:var(--sg-y)!important;width:var(--sg-w)!important;height:var(--sg-h)!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;z-index:2147483646!important;overflow:hidden!important;background:#050607!important;border-radius:12px!important}
+html[data-sg-player] [data-sg-surface] video{object-fit:contain!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;left:0!important;top:0!important}
+html[data-sg-player] [data-sg-surface] .html5-video-container{width:100%!important;height:100%!important}
+html[data-sg-player][data-sg-fullscreen] [data-sg-surface]{inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0!important}
+html[data-sg-player][data-sg-fullscreen] [data-sg-surface] video{position:absolute!important;inset:0!important;transform:none!important;object-fit:contain!important}
 `;
 export class DesktopPlayer{
  readonly host=document.createElement('div');
  readonly ui=this.host.attachShadow({mode:'open'});
  readonly controls:HTMLElement;
  private slot:HTMLElement;
+ private fullscreenButton:HTMLButtonElement;
+ private fullscreenMode=window.matchMedia('(display-mode: fullscreen)');
+ private fullscreenPending=false;
+ private restoreMaximized=false;
+ private hideControlsTimer?:number;
  private sound:PlayerVolume;
  private video?:HTMLVideoElement;
  private surface?:HTMLElement;
@@ -50,7 +57,7 @@ export class DesktopPlayer{
   this.host.id='shengge-desktop';
   const style=document.createElement('style');style.textContent=css;this.ui.append(style);
   const container=document.createElement('div');
-  container.innerHTML='<header><button class="brand" aria-label="返回视频首页">声格</button><form><input aria-label="视频链接" placeholder="粘贴视频链接"><button aria-label="打开视频">→</button></form><button class="records">学习记录</button></header><button class="native-return">返回声格播放器</button><main><section><div class="screen">正在打开视频…</div><div class="tools"><button data-op="play" aria-label="播放或暂停">▶</button><button data-op="sound" aria-label="静音">声音开</button><input class="volume" type="range" min="0" max="100" aria-label="播放器音量"><button data-mode="listen">复读</button><button data-mode="shadow">跟读</button><button data-mode="cue">接话</button><span class="spacer"></span><button data-op="captions" aria-label="字幕">字幕 开</button><button data-op="danmaku" aria-label="弹幕" hidden>弹幕 关</button><button data-op="file" title="导入 SRT / VTT">导入字幕</button><button data-op="mark">标记句首</button><button data-op="site">原站控件</button></div><input type="file" accept=".srt,.vtt" hidden><div class="actions"></div><div class="caption-source" hidden><span>暂无可读取字幕</span> <button data-op="generate">生成字幕</button></div><p class="notice" role="status"></p></section><aside><h2>对白</h2><ol></ol></aside></main>';
+  container.innerHTML='<header><button class="brand" aria-label="返回视频首页">声格</button><form><input aria-label="视频链接" placeholder="粘贴视频链接"><button aria-label="打开视频">→</button></form><button class="records">学习记录</button></header><button class="native-return">返回声格播放器</button><main><section><div class="screen">正在打开视频…</div><div class="tools"><button data-op="play" aria-label="播放或暂停">▶</button><button data-op="sound" aria-label="静音">声音开</button><input class="volume" type="range" min="0" max="100" aria-label="播放器音量"><button data-mode="listen">复读</button><button data-mode="shadow">跟读</button><button data-mode="cue">接话</button><span class="spacer"></span><button data-op="captions" aria-label="字幕">字幕 开</button><button data-op="danmaku" aria-label="弹幕" hidden>弹幕 关</button><button data-op="file" title="导入 SRT / VTT">导入字幕</button><button data-op="mark">标记句首</button><button data-op="site">原站控件</button><button data-op="fullscreen" title="全屏 (F)" aria-pressed="false">全屏</button></div><input type="file" accept=".srt,.vtt" hidden><div class="actions"></div><div class="caption-source" hidden><span>暂无可读取字幕</span> <button data-op="generate">生成字幕</button></div><p class="notice" role="status"></p></section><aside><h2>对白</h2><ol></ol></aside></main>';
   this.ui.append(container);this.slot=this.ui.querySelector('.screen')!;this.controls=this.ui.querySelector('.actions')!;
   document.documentElement.append(this.host);
   const rule=document.createElement('style');rule.textContent=surfaceCSS+nativeControlCSS+nativeMenuCSS;document.documentElement.append(rule);
@@ -63,6 +70,31 @@ export class DesktopPlayer{
   this.ui.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>b.onclick=()=>void this.workspace?.desktopMode(b.dataset.mode as 'listen'|'shadow'|'cue'));
   this.ui.querySelector<HTMLButtonElement>('[data-op=play]')!.onclick=()=>void this.workspace?.desktopPlayback();
   const op=(name:string)=>this.ui.querySelector<HTMLButtonElement>(`[data-op="${name}"]`)!;
+  this.fullscreenButton=op('fullscreen');
+  this.fullscreenButton.onclick=()=>void this.toggleFullscreen();
+  const syncFullscreen=()=>{
+   const full=this.fullscreenMode.matches;
+   document.documentElement.toggleAttribute('data-sg-fullscreen',full);
+   this.host.toggleAttribute('data-fullscreen',full);
+   this.fullscreenButton.textContent=full?'退出全屏':'全屏';
+   this.fullscreenButton.title=full?'退出全屏 (Esc)':'全屏 (F)';
+   this.fullscreenButton.setAttribute('aria-pressed',String(full));
+   this.revealControls();this.layout();
+  };
+  this.fullscreenMode.addEventListener('change',syncFullscreen);
+  syncFullscreen();
+  window.addEventListener('dblclick',e=>{
+   if(!this.surface||this.host.hasAttribute('data-native')||!e.composedPath().includes(this.surface))return;
+   if(e.composedPath().some(node=>node instanceof Element&&node.matches('button,input,a,[role=button],[data-shengge-subtitles]')))return;
+   e.preventDefault();e.stopImmediatePropagation();void this.toggleFullscreen();
+  },true);
+  window.addEventListener('keydown',e=>{
+   if(!this.surface||this.host.hasAttribute('data-native')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+   if(e.key.toLowerCase()!=='f'&&!(e.key==='Escape'&&this.fullscreenMode.matches))return;
+   if(e.composedPath().some(node=>node instanceof HTMLElement&&(node.isContentEditable||node.matches('input,textarea,select'))))return;
+   e.preventDefault();e.stopImmediatePropagation();void this.toggleFullscreen();
+  },true);
+  window.addEventListener('pointermove',()=>{if(this.host.hasAttribute('data-fullscreen'))this.revealControls();},{passive:true});
   this.sound=new PlayerVolume(op('sound'),this.ui.querySelector('.volume')!,value=>this.note(value));
   op('captions').onclick=()=>{this.captions=!this.captions;this.lastYoutubeButton=undefined;this.applyPreferences();void chrome.storage.local.set({desktopCaptions:this.captions});};
   op('danmaku').onclick=()=>{this.danmaku=!this.danmaku;this.lastDanmakuInput=undefined;this.applyPreferences();void chrome.storage.local.set({desktopDanmaku:this.danmaku});};
@@ -87,6 +119,24 @@ export class DesktopPlayer{
   this.host.addEventListener('scroll',()=>this.layout(),{passive:true});
   window.addEventListener('resize',()=>this.layout());
   this.refresh();
+ }
+ private async toggleFullscreen(){
+  if(!this.surface||this.fullscreenPending)return;
+  this.fullscreenPending=true;
+  try{
+   const state=this.fullscreenMode.matches?(this.restoreMaximized?'maximized':'normal'):'fullscreen';
+   const result=await chrome.runtime.sendMessage({type:'DESKTOP_WINDOW_STATE',state});
+   if(!result?.ok)throw Error(result?.error??'窗口全屏切换失败');
+   if(state==='fullscreen')this.restoreMaximized=result.previous==='maximized';
+  }catch(error){this.note(message(error));}
+  finally{this.fullscreenPending=false;}
+ }
+ private revealControls(){
+  window.clearTimeout(this.hideControlsTimer);
+  this.host.removeAttribute('data-controls-idle');
+  if(this.host.hasAttribute('data-fullscreen')){
+   this.hideControlsTimer=window.setTimeout(()=>this.host.setAttribute('data-controls-idle',''),2300);
+  }
  }
  private async addLines(lines:Segment[]){if(!this.workspace)throw Error('请先加载正片。');this.generation?.abort();await this.workspace.setDesktopLines(lines);this.note('');this.refresh();}
  private note(value:string){this.ui.querySelector('.notice')!.textContent=value;}
@@ -141,13 +191,14 @@ export class DesktopPlayer{
   const r=this.slot.getBoundingClientRect();
   // The website can place the video inside its own stacking context.
   // Cut the same slot out of the shell's paint and hit-test region.
-  if(!this.host.hasAttribute('data-native')){
+  if(!this.host.hasAttribute('data-native')&&!this.host.hasAttribute('data-fullscreen')){
    const x=r.left+'px',y=r.top+'px',right=r.right+'px',bottom=r.bottom+'px';
    this.host.style.setProperty('clip-path',`polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${x} ${y},${right} ${y},${right} ${bottom},${x} ${bottom},${x} ${y})`,'important');
   }
   for(const [key,val] of Object.entries({x:r.x,y:r.y,w:r.width,h:r.height}))this.surface.style.setProperty('--sg-'+key,val+'px');
  }
  private refresh(){
+  this.fullscreenButton.disabled=!this.surface;
   const s=this.workspace?.desktopState();
   this.ui.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{b.disabled=!s||s.busy;b.setAttribute('aria-pressed',String(s?.mode===b.dataset.mode));});
   const captions=this.ui.querySelector<HTMLButtonElement>('[data-op=captions]')!,dm=this.ui.querySelector<HTMLButtonElement>('[data-op=danmaku]')!;

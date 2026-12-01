@@ -4,3 +4,11 @@
 .caption-source{font-size:13px;color:#b9bec8;margin-top:10px}.caption-source button{padding:4px 8px;margin-left:4px;font-size:13px}
 
 .tools .volume{width:62px;accent-color:#ed5748;padding:0;cursor:pointer}
+
+:host([data-fullscreen]){background:transparent;pointer-events:none;overflow:hidden;z-index:2147483647!important}
+:host([data-fullscreen]) :is(header,aside,.screen,[data-op=site]){display:none}
+:host([data-fullscreen]) main{display:block;padding:0}
+:host([data-fullscreen]) section{position:absolute;inset:auto 0 0;padding:8px max(16px,3vw);max-height:58dvh;overflow:auto;pointer-events:auto;background:linear-gradient(transparent,rgba(8,10,14,.95) 18%);transition:opacity .15s}
+:host([data-fullscreen]) .tools{margin:8px 0}
+:host([data-fullscreen]) .notice:empty{display:none}
+:host([data-fullscreen][data-controls-idle]) section:not(:hover):not(:has(:focus-visible)){opacity:0;pointer-events:none}
