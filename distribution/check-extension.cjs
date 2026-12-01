@@ -35,15 +35,18 @@ async function check() {
     const {targetInfos} = await browserSession.send('Target.getTargets', {filter: [{type:'tab'}]});
     assert.equal(targetInfos.length, 1);
     await browserSession.send('Extensions.triggerAction', {id: new URL(worker.url()).hostname, targetId: targetInfos[0].targetId});
+    await page.bringToFront();
+    const cdp = await ctx.newCDPSession(page);
     await page.getByRole('button', {name: '全屏', exact: true}).click();
     await page.waitForFunction(() => {
       const surface = document.querySelector('#movie_player');
       const rect = surface.querySelector('video').getBoundingClientRect();
-      return document.fullscreenElement === surface && surface.querySelector('#shengge-panel') &&
+      return matchMedia('(display-mode: fullscreen)').matches && document.fullscreenElement === surface && surface.querySelector('#shengge-panel') &&
         Math.abs(rect.width-innerWidth)<1 && Math.abs(rect.height-innerHeight)<1;
     });
+    assert.equal((await cdp.send('Browser.getWindowForTarget')).bounds.windowState, 'fullscreen');
     await page.getByRole('button', {name: '退出全屏', exact: true}).click();
-    await page.waitForFunction(() => !document.fullscreenElement && document.querySelector('video').getBoundingClientRect().width === 640);
+    await page.waitForFunction(() => !document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches && document.querySelector('video').getBoundingClientRect().width === 640);
 
   } finally {
     await ctx.close();

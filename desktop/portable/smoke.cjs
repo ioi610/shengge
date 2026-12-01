@@ -1,4 +1,5 @@
 // Exercise the player resources from an installed package in a disposable browser profile.
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -28,6 +29,8 @@ async function check() {
         Math.abs(rect.left) < 1 && Math.abs(rect.top) < 1 &&
         Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.height - innerHeight) < 1;
     });
+    const session = await ctx.newCDPSession(page);
+    assert.equal((await session.send('Browser.getWindowForTarget')).bounds.windowState, 'fullscreen');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !matchMedia('(display-mode: fullscreen)').matches);
     for (const mode of ['shadow', 'cue']) {

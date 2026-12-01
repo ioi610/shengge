@@ -32,7 +32,8 @@ chrome.runtime.onMessage.addListener((m,s,r)=>{
    if(tab.mutedInfo?.muted)await chrome.tabs.update(sender.tab.id,{muted:false});
    r({ok:true});
   }
-  else if(desktopTraining&&m?.type==='DESKTOP_WINDOW_STATE'&&sender.id===chrome.runtime.id&&sender.frameId===0&&sender.tab?.windowId!==undefined){
+  else if(m?.type==='PLAYER_WINDOW_STATE'&&sender.id===chrome.runtime.id&&sender.frameId===0&&sender.tab?.windowId!==undefined){
+   if(!desktopTraining)resolveSource(sender.url??'');
    if(!['normal','maximized','fullscreen'].includes(m.state))throw Error('无效的窗口状态');
    const win=await chrome.windows.get(sender.tab.windowId);
    await chrome.windows.update(sender.tab.windowId,{state:m.state});

@@ -58,20 +58,41 @@ export class NativeControls {
   }
   if(!desktopTraining){
    const error=h('span',{role:'alert',hidden:true});
+   let restoreWindow:Promise<void>|undefined;
+   let previousState:'normal'|'maximized'|undefined;
+   const leaveWindow=async()=>{
+    await restoreWindow;
+    if(!previousState)return;
+    const state=previousState;previousState=undefined;
+    await chrome.runtime.sendMessage({type:'PLAYER_WINDOW_STATE',state});
+   };
    const full=compactButton('fullscreen','全屏',async()=>{
     try{
      error.hidden=true;
-     if(document.fullscreenElement)await document.exitFullscreen();
-     else await this.surface.requestFullscreen();
+     if(document.fullscreenElement){await document.exitFullscreen();return;}
+     const alreadyFull=matchMedia('(display-mode: fullscreen)').matches;
+     await this.surface.requestFullscreen();
+     if(!alreadyFull && document.fullscreenElement===this.surface){
+      restoreWindow=chrome.runtime.sendMessage({type:'PLAYER_WINDOW_STATE',state:'fullscreen'}).then(result=>{
+       if(!result?.ok)throw Error('全屏切换失败');
+       if(result.previous!=='fullscreen')previousState=result.previous==='maximized'?'maximized':'normal';
+      });
+      await restoreWindow;
+     }
     }catch{error.textContent='未能切换全屏，请在原视频页面重试。';error.hidden=false;}
    });
    const sync=()=>{
+    if(!document.fullscreenElement)void leaveWindow().catch(()=>{});
     const active=!!document.fullscreenElement;
     const label=active?'退出全屏':'全屏';
     full.setAttribute('aria-pressed',String(active));full.setAttribute('aria-label',label);full.setAttribute('data-tooltip',label);
    };
    this.surface.setAttribute('data-sg-extension-player','');
    document.addEventListener('fullscreenchange',sync,{signal});
+   signal.addEventListener('abort',()=>{
+    if(document.fullscreenElement===this.surface)void document.exitFullscreen().catch(()=>{});
+    void leaveWindow().catch(()=>{});
+   },{once:true});
    sync();this.root.append(full,error);
   }
   this.syncControls();

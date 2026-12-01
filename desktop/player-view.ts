@@ -125,7 +125,7 @@ export class DesktopPlayer{
   this.fullscreenPending=true;
   try{
    const state=this.fullscreenMode.matches?(this.restoreMaximized?'maximized':'normal'):'fullscreen';
-   const result=await chrome.runtime.sendMessage({type:'DESKTOP_WINDOW_STATE',state});
+   const result=await chrome.runtime.sendMessage({type:'PLAYER_WINDOW_STATE',state});
    if(!result?.ok)throw Error(result?.error??'窗口全屏切换失败');
    if(state==='fullscreen')this.restoreMaximized=result.previous==='maximized';
   }catch(error){this.note(message(error));}
