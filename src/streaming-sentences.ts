@@ -69,6 +69,11 @@ export class StreamingSentences {
   const b=this.times.findIndex(t=>t>=turn.endMs);
   return Float32Array.from(this.samples.slice(a,b<0?this.samples.length:(b+1)*512));
  }
+ /** Printed frames need not coincide with the first/last spoken phoneme.
+  * Keep a small captured margin for verification, without changing replay. */
+ printedAudio(turn:{startMs:number;endMs:number}){
+  return this.audioFor({startMs:Math.max(this.origin,turn.startMs-320),endMs:turn.endMs+320});
+ }
  /** Use only captured audio, including a small already-heard closing margin.
   * This never extends a replay boundary or requests a forward media seek. */
  captionAudio(turn:{startMs:number;endMs:number}){

@@ -25,7 +25,7 @@ export class VisualTurns {
     prior?:SpeakerWindow&{bins:Set<number>};
     supportedLate?:boolean;
   }>();
-  constructor(private origin: number) {}
+  constructor(private origin: number,private readingThreshold=0.93) {}
   hear(time: number, probability: number) {
     const bin = Math.floor(time / 32);
     if (probability >= 0.35) this.voice.add(bin);
@@ -77,7 +77,7 @@ export class VisualTurns {
   observe(time: number, reading?: Reading, canCheckAudio = false): VisualTurn | undefined {
     const valid =
       reading &&
-      reading.confidence >= 0.93 &&
+      reading.confidence >= this.readingThreshold &&
       reading.min >= 0.65 &&
       reading.text.length <= 90 &&
       /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(reading.text) &&

@@ -3,7 +3,7 @@ import {ResumeRecognition} from './recognition-resume';
 import {languageCode} from './source-language';
 import type {Transcript} from './background-captions';
 type Decision={kind:string;startMs:number;endMs:number;position:number;wallElapsedMs:number};
-type VisualCheckOutcome='matched'|'no-result'|'language-unavailable'|'non-japanese'|'empty-result'|'low-confidence'|'text-mismatch'|'window-cancelled'|'invalid-window'|'request-rejected';
+type VisualCheckOutcome='matched'|'speech-confirmed'|'no-result'|'language-unavailable'|'non-japanese'|'empty-result'|'low-confidence'|'text-mismatch'|'window-cancelled'|'invalid-window'|'request-rejected';
 type VisualCheckSkip='busy'|'cooldown'|'non-japanese-source'|'insufficient-samples'|'low-peak-audio';
 type VisualCheck={id:number;startMs:number;endMs:number;position:number;observedWallElapsedMs:number;requestedWallElapsedMs?:number;completedWallElapsedMs?:number;audioDurationMs?:number;outcome?:VisualCheckOutcome;notRequested?:VisualCheckSkip};
 /** undefined combines timeout, queue rejection, cancellation and transport

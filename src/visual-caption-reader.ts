@@ -369,8 +369,13 @@ export class VisualCaptionReader {
       let letters = await this.readPixels(session, dimensions.input, dimensions.width);
       if (!letters?.length) return;
       let text = letters.map((x) => x.char).join('');
-      if (hasIsolatedKana(text) || hasUncertainCompound(letters) || hasUncertainKanaGlyph(letters)) {
+      // Masking thin strokes can depress a correct reading. Keep the same
+      // text only when the original pixels independently clear both gates.
+      const uncertain=letters.reduce((sum,g)=>sum+g.p,0)/letters.length<.93;
+      if (uncertain || hasIsolatedKana(text) || hasUncertainCompound(letters) || hasUncertainKanaGlyph(letters)) {
         const raw = await this.readPixels(session, dimensions.rawPixels(), dimensions.width);
+        if(uncertain&&raw?.length&&raw.map(g=>g.char).join('')===text&&
+           printedLetterMinimum(raw)>=.65&&raw.reduce((sum,g)=>sum+g.p,0)/raw.length>=.93)letters=raw;
         if (raw?.length && hasUncertainKanaGlyph(letters)) {
           letters = corroborateKanaGlyph(letters,raw);
           text = letters.map(x=>x.char).join('');

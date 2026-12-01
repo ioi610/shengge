@@ -6,6 +6,7 @@ import {VideoAdapter} from '../src/player';
 import {StreamingTurns} from '../src/turn-model';
 import {StreamingSentences} from '../src/streaming-sentences';
 import {BackgroundCaptions, type Transcript} from '../src/background-captions';
+import {VisualTurns} from '../src/visual-turns';
 
 const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
 const transcript:Transcript={language:'japanese',segments:[{text:'こんにちは',startMs:0,endMs:1000,confidence:.9}]};
@@ -210,5 +211,86 @@ test('a distinct printed reply eligible during a slow decode gets its own audio 
  s.checks[1].resolve({language:'japanese',segments:[{text:'あと1匹!',confidence:.78,startMs:120,endMs:880}]});
  const line=await s.pending;assert.equal(line?.text,'あと一匹');
  assert.ok(line!.startMs>=161000&&line!.endMs<162400);
+ assert.deepEqual(s.video.seeks,[]);
+});
+
+test('a closed subtitle waits for delayed captured audio instead of disappearing',async t=>{
+ const s=await setup(t);s.checks[0].resolve(undefined);await tick();
+ let audioReady=false;
+ t.mock.method(StreamingSentences.prototype,'audioFor',()=>audioReady?new Float32Array(16000).fill(.1):new Float32Array());
+ s.setReading({text:'あと一匹',confidence:.96,min:.8});
+ for(const at of [161.3,161.55,161.8,162.4]){
+  if(at===162.4)s.setReading(undefined);
+  s.video.position=at;s.video.frame!(0,{mediaTime:at} as VideoFrameCallbackMetadata);await tick();
+ }
+ assert.equal(s.checks.length,1);
+ audioReady=true;
+ const wall=performance.now(),origin=s.starts[0]*1000;
+ for(let at=origin+32;at<=162400;at+=32){
+  (s.speech as any).frame?.(0,new Float32Array(512),at,wall+at-origin);
+ }
+ await tick();assert.equal(s.checks.length,2);
+ s.checks[1].resolve({language:'japanese',segments:[{text:'あと1匹!',confidence:.78,startMs:120,endMs:880}]});
+ const line=await s.pending;assert.equal(line?.text,'あと一匹');
+ assert.deepEqual(s.video.seeks,[]);
+});
+
+test('repeated borderline print requests audio verification instead of silently disappearing',async t=>{
+ const s=await setup(t);s.checks[0].resolve(undefined);await tick();
+ s.speech.useLanguage('ja');t.mock.method(VisualTurns.prototype,'hasVoice',(start:number)=>start>=161000);
+ s.setReading({text:'あと一匹',confidence:.915,min:.72});
+ for(const at of [161.3,161.55,161.8,162.4]){
+  if(at===162.4)s.setReading(undefined);
+  s.video.position=at;s.video.frame!(0,{mediaTime:at} as VideoFrameCallbackMetadata);await tick();
+ }
+ assert.equal(s.checks.length,2);assert.equal(s.settled(),false,'known Japanese and voice votes cannot bypass borderline text verification');
+ assert.equal(s.speech.preview,undefined,'borderline print is never a preview');
+ s.checks[1].resolve({language:'japanese',segments:[{text:'あと1匹!',confidence:.78,startMs:120,endMs:880}]});
+ const line=await s.pending;assert.equal(line?.text,'あと一匹');assert.equal(line?.confidence,.915);
+ assert.deepEqual(s.video.seeks,[]);
+});
+
+test('borderline print cannot become a caption without matching audio',async t=>{
+ const s=await setup(t);s.checks[0].resolve(undefined);await tick();
+ s.setReading({text:'あと一匹',confidence:.915,min:.72});
+ for(const at of [161.3,161.55,161.8,162.4]){
+  if(at===162.4)s.setReading(undefined);
+  s.video.position=at;s.video.frame!(0,{mediaTime:at} as VideoFrameCallbackMetadata);await tick();
+ }
+ assert.equal(s.checks.length,2);
+ s.checks[1].resolve({language:'japanese',segments:[{text:'あと2匹!',confidence:.95,startMs:120,endMs:880}]});
+ await tick();assert.equal(s.settled(),false);assert.equal(s.speech.preview,undefined);
+ assert.deepEqual(s.video.seeks,[]);
+});
+
+test('a confidence dip keeps one complete subtitle crop instead of checking an early fragment',async t=>{
+ const s=await setup(t);s.checks[0].resolve(undefined);await tick();
+ for(const at of [161.3,161.55,161.8,162.1,162.4]){
+  s.setReading(at===162.4?undefined:{text:'あと一匹',confidence:at<161.8?.96:.915,min:.72});
+  s.video.position=at;s.video.frame!(0,{mediaTime:at} as VideoFrameCallbackMetadata);await tick();
+  assert.equal(s.checks.length,1,'the same line is still present or within its closing grace');
+ }
+ s.video.position=162.65;s.video.frame!(0,{mediaTime:162.65} as VideoFrameCallbackMetadata);await tick();
+ assert.equal(s.checks.length,2);
+ s.checks[1].resolve({language:'japanese',segments:[{text:'あと1匹!',confidence:.78,startMs:120,endMs:880}]});
+ const line=await s.pending;assert.equal(line?.text,'あと一匹');assert(line!.endMs>=162100);
+});
+
+for(const agrees of [true,false])test(`kana transcription needs independent audio agreement (${agrees})`,async t=>{
+ const s=await setup(t);s.checks[0].resolve(undefined);await tick();
+ t.mock.method(StreamingSentences.prototype,'audioFor',()=>new Float32Array(48000).fill(.1));
+ s.setReading({text:'引っ張り上げて',confidence:.99,min:.95});
+ for(const at of [161.3,161.55,161.8,162.4]){
+  if(at===162.4)s.setReading(undefined);
+  s.video.position=at;s.video.frame!(0,{mediaTime:at} as VideoFrameCallbackMetadata);await tick();
+ }
+ const result=(text:string,shift=0):Transcript=>({language:'japanese',segments:[{text,confidence:.8,timing:'aligned',startMs:600-shift,endMs:1600-shift,words:[{text,startMs:600-shift,endMs:1600-shift}]}]});
+ s.checks[1].resolve(result('ひっぱりあげて！'));await tick();
+ assert.equal(s.checks.length,3);assert.equal(s.settled(),false,'one spelling mismatch cannot establish speech');
+ s.checks[2].resolve(result(agrees?'ひっぱりあげて！':'ひっぱりさげて！',128));await tick();
+ if(agrees){
+  const line=await s.pending;assert.equal(line?.text,'ひっぱりあげて！');assert.equal(line?.language,'ja');
+  assert(line!.startMs>=161000&&line!.endMs<162400);
+ }else assert.equal(s.settled(),false,'a different verb must not be accepted as the same speech');
  assert.deepEqual(s.video.seeks,[]);
 });

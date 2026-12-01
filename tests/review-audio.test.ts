@@ -1,6 +1,18 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {StreamingSentences} from '../src/streaming-sentences';
 
+test('printed verification preserves nearby phonemes but excludes a later reply',()=>{
+ const s=new StreamingSentences(10000,()=>{},e=>{throw e;},async()=>({}),'ja',true);
+ try{
+  for(let i=0;i<100;i++)s.push(new Float32Array(512).fill(i),(i+1)*32+10000,0);
+  const turn={startMs:11024,endMs:11664};const audio=s.printedAudio(turn);
+  assert.equal(audio[0],21);assert.equal(audio.at(-1),61);
+  assert.equal(audio.length/16,1312);
+  assert.deepEqual(turn,{startMs:11024,endMs:11664});
+  assert.equal(s.printedAudio({startMs:12912,endMs:13300}).at(-1),99,'only already captured audio is used');
+ }finally{s.stop();}
+});
+
 test('a delayed review retains the candidate tail without swallowing a later louder reply',()=>{
  const s=new StreamingSentences(0,()=>{},e=>{throw e;},async()=>({}),'japanese',true);
  try{
