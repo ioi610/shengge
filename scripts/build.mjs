@@ -17,15 +17,16 @@ for(const [entry,format]of [['app','iife'],['background','esm'],['content','iife
 await build({entryPoints:['src/style.css'],outfile:output+'/app.css',minify:true});
 await copyVadAssets(output);
 await cp('assets/recognition',output+'/asr',{recursive:true});
-await writeFile(output+'/manifest.json',JSON.stringify({manifest_version:3,name:'声格 · 多语言影视对话学习',version,description:'YouTube、B站按原片顺序边播边识别，遇到对白按句复读，无对白片段正常播放。识别在扩展内完成，学习记录自动保存。',minimum_chrome_version:'137',key,permissions:['activeTab','scripting','offscreen','unlimitedStorage'],cross_origin_embedder_policy:{value:'require-corp'},cross_origin_opener_policy:{value:'same-origin'},icons:{16:'icons/icon-16.png',48:'icons/icon-48.png',128:'icons/icon-128.png'},action:{default_title:'声格 · 练这一段',default_icon:{16:'icons/icon-16.png',32:'icons/icon-32.png'}},background:{service_worker:'background.js',type:'module'},web_accessible_resources:[{resources:['vad/*'],matches:['https://www.youtube.com/*','https://youtube.com/*','https://m.youtube.com/*','https://www.bilibili.com/*','https://bilibili.com/*','https://m.bilibili.com/*']}],content_security_policy:{extension_pages:"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"}},null,2)+'\n');
+// A persistent Chrome profile can retain the registered worker across an
+// unpacked upgrade, including a normal browser restart.
+const workerHash=createHash('sha256').update(await readFile(output+'/background.js')).digest('hex').slice(0,16);
+const workerFile=(desktopTraining?'desktop-worker-':'extension-worker-')+workerHash+'.js';
+await rename(output+'/background.js',output+'/'+workerFile);
+await writeFile(output+'/manifest.json',JSON.stringify({manifest_version:3,name:'声格 · 多语言影视对话学习',version,description:'YouTube、B站按原片顺序边播边识别，遇到对白按句复读，无对白片段正常播放。识别在扩展内完成，学习记录自动保存。',minimum_chrome_version:'137',key,permissions:['activeTab','scripting','offscreen','unlimitedStorage'],cross_origin_embedder_policy:{value:'require-corp'},cross_origin_opener_policy:{value:'same-origin'},icons:{16:'icons/icon-16.png',48:'icons/icon-48.png',128:'icons/icon-128.png'},action:{default_title:'声格 · 练这一段',default_icon:{16:'icons/icon-16.png',32:'icons/icon-32.png'}},background:{service_worker:workerFile,type:'module'},web_accessible_resources:[{resources:['vad/*'],matches:['https://www.youtube.com/*','https://youtube.com/*','https://m.youtube.com/*','https://www.bilibili.com/*','https://bilibili.com/*','https://m.bilibili.com/*']}],content_security_policy:{extension_pages:"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"}},null,2)+'\n');
 if(desktopTraining){
  const file=output+'/manifest.json';const manifest=JSON.parse(await readFile(file,'utf8'));
  const {desktopBuild}=await import('../desktop/version.mjs');
  manifest.version=version+'.'+desktopBuild;
- // Chromium can keep an unpacked extension's registered worker across app upgrades.
- const workerHash=createHash('sha256').update(await readFile(output+'/background.js')).digest('hex').slice(0,16);
- manifest.background.service_worker='desktop-worker-'+workerHash+'.js';
- await rename(output+'/background.js',output+'/'+manifest.background.service_worker);
  manifest.permissions.push('tabs','storage','clipboardRead');
  manifest.host_permissions=manifest.web_accessible_resources[0].matches;
  manifest.content_scripts=[{matches:manifest.host_permissions,js:['content.js'],run_at:'document_start'}];
