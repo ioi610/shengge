@@ -1,4 +1,4 @@
-"""Apply the small, idempotent decoding guard to the pinned private build source."""
+"""Apply verified, idempotent optimizations to the pinned private build source."""
 import hashlib
 import sys
 from pathlib import Path
@@ -16,12 +16,43 @@ GUARD = '''                    // A short recording cannot justify a stalled 64-
                         continue;
                     }
 '''
+ENCODER_PATCHES = [
+    ('    // auto-detect language if not specified\n',
+     '''    // The language probe encodes this very same first audio window.
+    // Retain it only inside this call; another recording must encode afresh.
+    bool shengge_language_encoded = false;
+    const int shengge_language_audio_ctx = state->exp_n_audio_ctx;
+    // auto-detect language if not specified
+'''),
+    ('        state->lang_id = lang_id;\n        params.language = whisper_lang_str(lang_id);',
+     '''        shengge_language_encoded = true;
+        state->lang_id = lang_id;
+        params.language = whisper_lang_str(lang_id);'''),
+    ('''        // encode audio features starting at offset seek
+        if (!whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {''',
+     '''        // Language detection leaves encoder features and cross-attention
+        // keys intact. Reuse exactly once, at offset zero with the same shape.
+        // Preserve custom encoder callbacks and normal cancellation behavior.
+        const bool shengge_reuse_encoder = shengge_language_encoded && seek == 0 &&
+            state->exp_n_audio_ctx == shengge_language_audio_ctx && !params.encoder_begin_callback;
+        shengge_language_encoded = false;
+        if (shengge_reuse_encoder && params.abort_callback && params.abort_callback(params.abort_callback_user_data)) {
+            return -6;
+        }
+        // encode audio features starting at offset seek
+        if (!shengge_reuse_encoder && !whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {'''),
+]
 
 def prepare(source: Path):
     target = source / 'src/whisper.cpp'
     current = target.read_text()
     # Recognize only our exact patch, then verify the original pinned input.
     original = current
+    if 'shengge_language_encoded' in original:
+        for before, after in ENCODER_PATCHES:
+            if original.count(after) != 1:
+                raise ValueError('Unrecognized existing encoder reuse patch')
+            original = original.replace(after, before, 1)
     if original.startswith(INCLUDE):
         original = original[len(INCLUDE):]
         if original.count(GUARD) != 1:
@@ -32,13 +63,17 @@ def prepare(source: Path):
     if original.count(ANCHOR) != 1:
         raise ValueError('Pinned decoder insertion point changed')
     patched = INCLUDE + original.replace(ANCHOR, GUARD + ANCHOR, 1)
+    for before, after in ENCODER_PATCHES:
+        if patched.count(before) != 1:
+            raise ValueError('Pinned encoder insertion point changed')
+        patched = patched.replace(before, after, 1)
     if patched != current:
         target.write_text(patched)
     header = Path(__file__).with_name('repetition-guard.hpp').read_bytes()
     destination = source / 'src/shengge-repeat-guard.hpp'
     if not destination.exists() or destination.read_bytes() != header:
         destination.write_bytes(header)
-    print('Prepared pinned decoder with repeated-hypothesis fallback guard')
+    print('Prepared pinned decoder with repetition guard and same-window encoder reuse')
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
