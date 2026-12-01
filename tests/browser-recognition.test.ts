@@ -99,3 +99,19 @@ test('refresh retires the same tabs abandoned inference without taking over a di
  const b=host.request('submit',p,'12:new-document') as {id:string};worker.emit({type:'result',id:a.id});assert.equal(worker.messages.at(-1).id,b.id);
  }finally{host.dispose();}
 });
+
+test('status wait wakes on completion, failure and cancellation and isolates the document',async()=>{
+ const worker=new FakeWorker(),host=new RecognitionHost(()=>worker as unknown as Worker);
+ const submit=()=>host.request('submit',{audio:btoa('pcm'),durationMs:1000},'owner') as {id:string};
+ try{
+  host.request('prepare',{},'owner');worker.emit({type:'memory',buffer:new SharedArrayBuffer(4),pointer:0});worker.emit({type:'ready'});
+  const a=submit();await assert.rejects(host.waitForStatus({...a,waitMs:120},'other'));
+  const ready=host.waitForStatus({...a,waitMs:120},'owner');worker.emit({type:'result',...a,result:{segments:[]}});
+  assert.equal((await ready as any).state,'done');
+  const b=submit(),cancelled=host.waitForStatus({...b,waitMs:120},'owner');host.request('cancel',b,'owner');
+  await assert.rejects(cancelled);worker.emit({type:'result',...b});
+  const c=submit();assert.equal((await host.waitForStatus({...c,waitMs:2},'owner') as any).state,'running');
+  const failed=host.waitForStatus({...c,waitMs:120},'owner');worker.emit({type:'error',error:'识别线程退出'});
+  assert.equal((await failed as any).state,'error');
+ }finally{host.dispose();}
+});

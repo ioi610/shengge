@@ -52,13 +52,13 @@ export class BackgroundCaptions {
    controller.signal.throwIfAborted();
    id=(await this.transport('submit',{audio:btoa(binary),durationMs:Math.round(pcm.length/16),...(task.language?{language:task.language}:{})})).id;
    while(!controller.signal.aborted){
-    const status=await this.transport('status',{id});
+    const status=await this.transport('status',{id,waitMs:60});
     if(status.state==='error')break;
     if(status.state==='done'){
      transcript=unpadCaption({segments:(status.result?.segments??[]) as TextSentence[],language:status.result?.language},prefix/16);
      break;
     }
-    await new Promise(r=>setTimeout(r,60));
+    if(!status.waited)await new Promise(r=>setTimeout(r,60));
    }
   }catch{/* Recognition/download failures must not pause the listening exercise. */}
   finally{clearTimeout(timer);if(id)await this.transport('cancel',{id}).catch(()=>{});if(task.interrupted&&!this.disposed&&task.deadline>Date.now())this.pending.unshift(task);else task.resolve(controller.signal.aborted?undefined:transcript);if(this.active===controller){this.active=undefined;this.activeTask=undefined;}void this.pump();}

@@ -17,6 +17,62 @@ const model = {
 // Locate the light strokes of outlined captions. Look in the lower part of
 // the frame and require a centered row with several closely spaced glyphs.
 type Layout = { box: Line; color: number[] };
+/** Compression and scene colours can hide the dominant outline colour. Look
+ * for bright strokes bounded by dark ink on two axes in the same centred row. */
+export function outlinedSubtitleLine(image:ImageData):Line[] {
+  const {width,height,data}=image, dark=new Uint8Array(width*height);
+  const upper=5;
+  const lower=height-5;
+  for(let i=0;i<dark.length;i++){
+    const p=i*4;
+    dark[i]=Number(Math.max(data[p],data[p+1],data[p+2])<145);
+  }
+  const bounded=(i:number,stride:number)=>{
+    let before=0,after=0;
+    for(let n=1;n<=5&&!(before&&after);n++){
+      before|=dark[i-n*stride];after|=dark[i+n*stride];
+    }
+    return before&&after;
+  };
+  const ink=new Uint8Array(width*height),rows=new Uint16Array(height);
+  const left=Math.max(5,Math.floor(width*.05)),right=width-left;
+  for(let y=upper;y<lower;y++){
+    for(let x=left;x<right;x++){
+      const i=y*width+x,p=i*4;
+      if(Math.min(data[p],data[p+1],data[p+2])<=187)continue;
+      if(!(bounded(i,1)||bounded(i,width))||!(bounded(i,width+1)||bounded(i,width-1)))continue;
+      ink[i]=1;
+      if(x>=width*.25&&x<width*.75)rows[y]++;
+    }
+  }
+  // Start at the bottom so a second language above the original stays separate.
+  for(let bottom=lower-1;bottom>=upper;bottom--){
+    if(rows[bottom]<4)continue;
+    let top=bottom;
+    while(top>upper+1&&(rows[top-1]>=4||rows[top-2]>=4))top-=rows[top-1]>=4?1:2;
+    const h=bottom-top+1;
+    if(h>=8&&h<=42){
+      let first=-1,last=-1;
+      for(let x=left;x<=right;x++){
+        let hits=0;
+        if(x<right)for(let y=top;y<=bottom&&hits<2;y++)hits+=ink[y*width+x];
+        if(hits>=2){
+          if(first<0)first=x;
+          last=x;
+        }
+        if(first>=0&&(x===right||x-last>Math.max(12,h*1.4))){
+          if(last-first>=h*1.2&&Math.abs((first+last-width)/2)<=Math.max(15,(last-first)*.12)){
+            const pad=6,l=Math.max(0,first-pad),t=Math.max(0,top-4);
+            return [{left:l,top:t,width:Math.min(width,last+pad+1)-l,height:Math.min(height,bottom+5)-t}];
+          }
+          first=-1;
+        }
+      }
+    }
+    bottom=top;
+  }
+  return [];
+}
 export function subtitleLines(image: ImageData, prior?: Layout, referenceLineHeight?: number): Line[] {
   const { width, height, data } = image;
   const light = new Uint8Array(width * height),
@@ -295,10 +351,10 @@ export class VisualCaptionReader {
       ctx.drawImage(this.sourceBand, 0, 0, width, band);
       const pixels = ctx.getImageData(0, 0, width, band);
       const candidates = subtitleLines(pixels, this.layout);
-      if (!candidates.length) return;
+      const box=candidates[0]??outlinedSubtitleLine(pixels)[0];
+      if(!box)return;
       // Copy the observed frame before starting any asynchronous work.
-      const box = candidates[0],
-        dimensions = this.prepare(box);
+      const dimensions=this.prepare(box);
       if (!dimensions) return;
       if (!this.session) {
         ort.env.wasm.numThreads = 1;
@@ -332,7 +388,9 @@ export class VisualCaptionReader {
       const min = printedLetterMinimum(letters);
       const mean = letters.reduce((total, x) => total + x.p, 0) / letters.length;
       if (
-        mean > 0.96 &&
+        // A contrast-based crop has no learned outline colour. Let the
+        // colour tracker acquire its own row before it influences later crops.
+        candidates.length > 0 && mean > 0.96 &&
         min > 0.72 &&
         /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) &&
         box.width > box.height * 4

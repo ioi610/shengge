@@ -1,7 +1,7 @@
 import {matchesPriorPrint} from './printed-language-history';
 import type {Segment} from './domain';
 import {VisualCaptionReader} from './visual-caption-reader';
-import {VisualTurns,sameJapaneseSpeech,type VisualTurn} from './visual-turns';
+import {exactShortJapaneseSpeech,VisualTurns,sameJapaneseSpeech,type VisualTurn} from './visual-turns';
 import {UnconfirmedVisualTurns} from './unconfirmed-visual-turns';
 import {dialogueLeadIn} from './dialogue-lead-in';
 import {captionFromReview} from './review-caption';
@@ -146,6 +146,38 @@ export class LiveSpeech {
     trace.decision('printed-dialogue',turn,this.adapter.position);
     finish({startMs:turn.startMs,endMs:turn.endMs,text:turn.text,confidence:turn.confidence,language:'ja'});
    };
+   let nextPrintedCheck:{turn:VisualTurn;position:number}|undefined;
+   const checkPrinted=(turn:VisualTurn,position:number)=>{
+     if(this.language && languageCode(this.language)!=='ja'){trace.skipVisualCheck(turn,this.adapter.position,'non-japanese-source');return;}
+     const audio=sentences.audioFor(turn);
+     if(audio.length<6400){trace.skipVisualCheck(turn,this.adapter.position,'insufficient-samples');return;}
+     if(!audio.some(sample=>Math.abs(sample)>.009)){trace.skipVisualCheck(turn,this.adapter.position,'low-peak-audio');return;}
+     checkingVisual=true;checkingVisualTurn=turn;nextCheck=position+3000;
+     trace.visual('audioChecks');
+     const check=trace.startVisualCheck(turn,this.adapter.position,audio.length/16);
+     const knownJapanese=this.selectedLanguage==='ja'||languageCode(this.original.audioConfirmedLanguage)==='ja';
+     void this.captions.transcribe(audio,knownJapanese?'ja':undefined,6500).then(result=>{
+      if(settled||signal.aborted||!this.adapter.valid){trace.finishVisualCheck(check,'invalid-window');return;}
+      const exactShort=exactShortJapaneseSpeech(turn.text,result,audio.length/16);
+      // A short reply may precede the first long line that identifies the
+      // soundtrack. Keep it within this search so later confirmation can recover it.
+      if(exactShort&&!this.language)retained?.remember([turn],this.adapter.position,retentionEpoch);
+      const matched=sameJapaneseSpeech(turn.text,result)||
+       exactShort&&knownJapanese;
+      trace.finishVisualCheck(check,visualCheckOutcome(result,matched));
+      if(!matched)return;
+      this.original.confirmFromPrintedSpeech(!knownJapanese);acceptVisual(turn);
+     },()=>{trace.finishVisualCheck(check,'request-rejected');}).finally(()=>{
+      checkingVisual=false;checkingVisualTurn=undefined;
+      if(settled)return;
+      const queued=nextPrintedCheck;nextPrintedCheck=undefined;
+      if(queued&&!closing&&!signal.aborted&&!document.hidden&&this.adapter.valid&&!this.adapter.ad&&!video.seeking&&
+         (!deferredAudio||queued.turn.startMs<deferredAudio.boundary.endMs)){
+       checkPrinted(queued.turn,queued.position);
+      }
+      releaseCheckedAudio();processTurns();finishEmptyWindow();
+     });
+   };
    const sampleVisual=(position:number)=>{
     if(this.language&&!useVisual())retained?.clear();
     if(!visual || !active || this.visualBusy || video.paused || video.seeking || position-sampleTime<155)return;
@@ -171,22 +203,15 @@ export class LiveSpeech {
       });
      }
      if(useVisual() && visual.hasVoice(turn.startMs,turn.endMs)){acceptVisual(turn);return;}
-     if(checkingVisual){trace.skipVisualCheck(turn,this.adapter.position,'busy');return;}
+     if(checkingVisual){
+      // A slow decode can still be running after the normal cooldown has
+      // elapsed. Preserve the next eligible closed row on this capture clock.
+      if(position>=nextCheck&&!nextPrintedCheck)nextPrintedCheck={turn,position};
+      else trace.skipVisualCheck(turn,this.adapter.position,'busy');
+      return;
+     }
      if(position<nextCheck){trace.skipVisualCheck(turn,this.adapter.position,'cooldown');return;}
-     if(this.language && languageCode(this.language)!=='ja'){trace.skipVisualCheck(turn,this.adapter.position,'non-japanese-source');return;}
-     const audio=sentences.audioFor(turn);
-     if(audio.length<6400){trace.skipVisualCheck(turn,this.adapter.position,'insufficient-samples');return;}
-     if(!audio.some(sample=>Math.abs(sample)>.009)){trace.skipVisualCheck(turn,this.adapter.position,'low-peak-audio');return;}
-     checkingVisual=true;checkingVisualTurn=turn;nextCheck=position+3000;
-     trace.visual('audioChecks');
-     const check=trace.startVisualCheck(turn,this.adapter.position,audio.length/16);
-     void this.captions.transcribe(audio,undefined,6500).then(result=>{
-      if(settled||signal.aborted||!this.adapter.valid){trace.finishVisualCheck(check,'invalid-window');return;}
-      const matched=sameJapaneseSpeech(turn.text,result);
-      trace.finishVisualCheck(check,visualCheckOutcome(result,matched));
-      if(!matched)return;
-      this.original.confirmFromPrintedSpeech();acceptVisual(turn);
-     },error=>{trace.finishVisualCheck(check,'request-rejected');throw error;}).finally(()=>{checkingVisual=false;checkingVisualTurn=undefined;if(!settled){releaseCheckedAudio();processTurns();finishEmptyWindow();}});
+     checkPrinted(turn,position);
     }).finally(()=>{this.visualBusy=false;if(observed)releaseCheckedAudio();});
    };
    const watchFrame=(_now:number,metadata:VideoFrameCallbackMetadata)=>{
@@ -385,16 +410,19 @@ export class LiveSpeech {
    // an unexamined gap. Resume the unfinished window, including after seeked.
    // Seeking while practice is paused still chooses a new starting position.
    const restart=(reason:'seek'|'buffer'|'rate'|'capture')=>{if(active||closing)finish(undefined,new ResumeRecognition(origin,reason));};
-   let windowEnd=origin,windowDrained=false;
+   let windowEnd=origin,windowDrained=false,atMediaEnd=false;
    const finishEmptyWindow=()=>{
     // A closed playback window can still own a pending check of a line that
     // was already heard. Both that check and the final turn-model flush must
     // finish before the window can be declared empty.
-    if(ending&&windowDrained&&!settled&&!closing&&!reviewing&&!checkingVisual&&!deferredAudio&&!pending.first)
-     finish(undefined,new NonDialogue(windowEnd,windowEnd));
+    if(ending&&windowDrained&&!settled&&!closing&&!reviewing&&!checkingVisual&&!deferredAudio&&!pending.first){
+     const finalLine=atMediaEnd&&useVisual()?visual?.finalSpokenLine(windowEnd):undefined;
+     if(finalLine)acceptVisual(finalLine);
+     else finish(undefined,new NonDialogue(windowEnd,windowEnd));
+    }
    };
    const closeWindow=(endMs:number)=>{if(ending||settled)return;if(deferredAudio){finish(deferredAudio.boundary,undefined,deferredAudio.verified,true);return;}windowEnd=endMs;ending=true;active=false;this.frame=undefined;this.adapter.pause();void tracker.finish().then(()=>{if(settled||closing)return;if(rangeEndMs!==undefined){closing=true;onPhase?.('confirming');sentences.finish({startMs:origin,endMs});return;}const tail=pauseBoundary.finish(endMs);if(tail)closeTurn({...tail,reason:'turn-end'});windowDrained=true;processTurns();finishEmptyWindow();}).catch(e=>finish(undefined,e));};
-   const ended=()=>{endedCaptureSources.add(video);closeWindow(rangeEndMs??this.adapter.duration);};
+   const ended=()=>{atMediaEnd=true;endedCaptureSources.add(video);closeWindow(rangeEndMs??this.adapter.duration);};
    // YouTube can buffer on its final frame before firing ended. Buffering is
    // not a manual pause: keep listening when data resumes, or close at EOF.
    const buffering=()=>{

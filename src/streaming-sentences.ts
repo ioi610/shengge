@@ -63,7 +63,9 @@ export class StreamingSentences {
   return {pcm,candidate:{startMs:a-start,endMs:end-start,reason:turn.reason},toMedia:(ms:number)=>this.media(start+ms),ended};
  }
  audioFor(turn:{startMs:number;endMs:number}){
-  const a=Math.max(0,this.times.findIndex(t=>t>=turn.startMs))*512;
+  const first=this.times.findIndex(t=>t>=turn.startMs);
+  if(first<0||turn.endMs<this.origin||turn.endMs<=turn.startMs)return new Float32Array();
+  const a=first*512;
   const b=this.times.findIndex(t=>t>=turn.endMs);
   return Float32Array.from(this.samples.slice(a,b<0?this.samples.length:(b+1)*512));
  }
@@ -71,7 +73,9 @@ export class StreamingSentences {
   * This never extends a replay boundary or requests a forward media seek. */
  captionAudio(turn:{startMs:number;endMs:number}){
   const startMs=Math.max(this.origin,turn.startMs-1600);
-  const utterance=this.audioFor(turn),before=this.audioFor({...turn,startMs});
+  const utterance=this.audioFor(turn);
+  if(!utterance.length)return {pcm:utterance,mediaStartMs:turn.startMs,prefixMs:0,suffixMs:0};
+  const before=this.audioFor({...turn,startMs});
   const pcm=this.audioFor({startMs,endMs:turn.endMs+320});
   const first=Math.max(0,this.times.findIndex(t=>t>=startMs));
   return {pcm,mediaStartMs:this.media(first*32),prefixMs:Math.max(0,before.length-utterance.length)/16,suffixMs:Math.max(0,pcm.length-before.length)/16};
@@ -91,7 +95,7 @@ export class StreamingSentences {
    const deadline=Date.now()+recognitionDeadlineMs((this.previousRun-offset)/16);
    while(!this.controller.signal.aborted){
     if(Date.now()>deadline)throw new Error('这句的识别耗时较长，已暂停。点击“重试识别”从原位置继续。');
-    const status=id?await this.transport('status',{id}):{state:'done',result:this.cached!.result};if(status.state==='error')throw new Error(status.error);
+    const status=id?await this.transport('status',{id,waitMs:120}):{state:'done',result:this.cached!.result};if(status.state==='error')throw new Error(status.error);
     if(status.state==='done'){
      const result=status.result;this.cached={offset,length:this.previousRun,result};this.sawDialogue||=Boolean(result?.segments?.some((s:TextSentence)=>isDialogueText(s.text)));this.musicRuns=result?.segments?.length&&result.segments.every((s:TextSentence)=>isMusicText(s.text)&&(s.confidence??0)>=.4)?this.musicRuns+1:0;this.noDialogue=!this.sawDialogue;if(!result?.streaming)throw new Error('请更新并重启本机识别服务，以启用完整句判断。');
      for(const s of result.segments as TextSentence[]){if(this.retrySpeechAt===undefined&&isDialogueText(s.text)&&(s.confidence??0)>=.6&&offset/16+s.startMs>1000)this.retrySpeechAt=this.media(offset/16+Math.max(0,s.startMs-800));}
@@ -154,7 +158,7 @@ export class StreamingSentences {
      }
      break;
     }
-    await new Promise(r=>setTimeout(r,120));
+    if(!status.waited)await new Promise(r=>setTimeout(r,120));
    }
   }catch(e){this.failed=true;if(!this.controller.signal.aborted)this.error(e as Error);}
   finally{if(id)void this.transport('cancel',{id}).catch(()=>{});this.busy=false;if(this.turn&&!this.failed&&!this.accepted&&++this.finalRuns<4)this.pending=true;if(this.turn&&!this.failed&&!this.accepted&&this.finalRuns>=4&&!this.controller.signal.aborted)this.error((this.noDialogue||this.musicRuns>=3)&&this.onset.resolve(0,this.samples.length/16)===undefined?new NonDialogue(Math.min(this.turn.endMs,this.retrySpeechAt??this.turn.endMs),this.turn.endMs):new UncertainDialogue());if(this.pending&&!this.failed&&!this.controller.signal.aborted)void this.run();}

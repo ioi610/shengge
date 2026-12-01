@@ -1,6 +1,6 @@
 import type {ModelProgress} from './recognition-model';
 import {RECOGNITION_MODEL} from './recognition-model';
-type Job={owner:string;id:string;state:'running'|'done'|'error';result?:unknown;error?:string;audio?:ArrayBuffer;durationMs:number;language:string;cancelled?:boolean;at:number};
+type Job={owner:string;id:string;state:'running'|'done'|'error';result?:unknown;error?:string;audio?:ArrayBuffer;durationMs:number;language:string;cancelled?:boolean;at:number;wakeStatus?:()=>void};
 /** Lives in an extension-owned offscreen document, not the suspendable service worker. */
 export class RecognitionHost {
  constructor(private makeWorker:()=>Worker=()=>new Worker(chrome.runtime.getURL('recognition-worker.js'),{type:'module'})){}
@@ -15,12 +15,12 @@ export class RecognitionHost {
    if(data.type==='memory')this.cancelFlag=new Int32Array(data.buffer,data.pointer,1);
    if(data.type==='ready'){this.state='ready';this.progress={stage:'ready',loaded:RECOGNITION_MODEL.bytes,total:RECOGNITION_MODEL.bytes};this.pump();this.idle();}
    if(data.type==='error')this.fail(data.error);
-   if(data.type==='result'){const job=this.jobs.get(data.id);if(job&&!job.cancelled){job.state=data.error?'error':'done';job.result=data.result;job.error=data.error?'浏览器识别失败，请重试。':undefined;job.at=Date.now();}if(this.active?.id===data.id){clearTimeout(this.cancelTimer);this.active=undefined;}this.pump();this.idle();}
+   if(data.type==='result'){const job=this.jobs.get(data.id);if(job&&!job.cancelled){job.state=data.error?'error':'done';job.result=data.result;job.error=data.error?'浏览器识别失败，请重试。':undefined;job.at=Date.now();job.wakeStatus?.();}if(this.active?.id===data.id){clearTimeout(this.cancelTimer);this.active=undefined;}this.pump();this.idle();}
   };
   worker.onerror=()=>{if(this.worker===worker)this.fail('浏览器识别线程退出，请重试；内存不足时请关闭其他大型页面。');};
   worker.postMessage({type:'prepare'});
  }
- private fail(error:string){clearTimeout(this.cancelTimer);this.error=error;this.state='error';for(const job of this.jobs.values())if(job.state==='running'){job.state='error';job.error=error;}this.queue=[];this.active=undefined;this.worker?.terminate();this.worker=undefined;this.cancelFlag=undefined;}
+ private fail(error:string){clearTimeout(this.cancelTimer);this.error=error;this.state='error';for(const job of this.jobs.values())if(job.state==='running'){job.state='error';job.error=error;job.wakeStatus?.();}this.queue=[];this.active=undefined;this.worker?.terminate();this.worker=undefined;this.cancelFlag=undefined;}
  private idle(){clearTimeout(this.idleTimer);if(this.state==='ready'&&!this.active&&!this.queue.length)this.idleTimer=setTimeout(()=>{this.worker?.terminate();this.worker=undefined;this.cancelFlag=undefined;this.state='idle';},180000);}
  private pump(){
   if(this.active||this.state!=='ready'||!this.worker||!this.cancelFlag)return;
@@ -46,7 +46,7 @@ export class RecognitionHost {
   }
   const job=this.jobs.get(payload.id);if(!job||job.owner!==owner)throw new Error('识别任务已结束，请重新开始。');
   if(action==='status')return {state:job.state,result:job.result,error:job.error};
-  if(action==='cancel'){job.cancelled=true;this.jobs.delete(job.id);this.queue=this.queue.filter(j=>j!==job);if(this.active===job&&this.cancelFlag){
+  if(action==='cancel'){job.cancelled=true;job.wakeStatus?.();this.jobs.delete(job.id);this.queue=this.queue.filter(j=>j!==job);if(this.active===job&&this.cancelFlag){
     Atomics.store(this.cancelFlag,0,1);clearTimeout(this.cancelTimer);
     // A hung GPU dispatch may never reach the cooperative cancellation check.
     // Bound its cleanup, retain queued work, and ignore the obsolete worker.
@@ -58,6 +58,21 @@ export class RecognitionHost {
    }this.idle();return {ok:true};}
   throw new Error('识别请求无效。');
  }
+ /** Wait only for this document's job. Bound each wait so pause and retry
+  * remain responsive even if the decoder or the caller stops responding. */
+ async waitForStatus(payload:{id:string;waitMs:number},owner:string){
+  const status=this.request('status',payload,owner);
+  const job=this.jobs.get(payload.id)!;
+  if(job.state==='running'&&!job.wakeStatus){
+   await new Promise<void>(resolve=>{
+    const wake=()=>{clearTimeout(timer);job.wakeStatus=undefined;resolve();};
+    const timer=setTimeout(wake,Math.max(1,Math.min(120,payload.waitMs)));
+    job.wakeStatus=wake;
+   });
+   return {...this.request('status',payload,owner),waited:true};
+  }
+  return status;
+ }
  private health(){return {streaming:this.state==='ready',state:this.state,model:'Whisper small · 扩展内离线识别',progress:this.progress,error:this.error||undefined};}
- dispose(){clearTimeout(this.idleTimer);clearTimeout(this.cancelTimer);this.worker?.terminate();this.worker=undefined;this.cancelFlag=undefined;this.jobs.clear();this.queue=[];this.active=undefined;this.state='idle';}
+ dispose(){clearTimeout(this.idleTimer);clearTimeout(this.cancelTimer);this.worker?.terminate();this.worker=undefined;this.cancelFlag=undefined;for(const job of this.jobs.values())job.wakeStatus?.();this.jobs.clear();this.queue=[];this.active=undefined;this.state='idle';}
 }

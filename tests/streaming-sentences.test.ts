@@ -244,3 +244,12 @@ test('caption continuity metadata follows the first captured sample at normal an
   stream.stop();
  }
 });
+
+test('video frames ahead of captured audio cannot review an earlier sentence as the new line',()=>{
+ const stream=new StreamingSentences(1000,()=>{},()=>{},async()=>({}),undefined,true);
+ for(let i=1;i<=20;i++)stream.push(new Float32Array(512).fill(.25),1000+i*32,.9);
+ assert.equal(stream.audioFor({startMs:1650,endMs:1800}).length,0);
+ assert.equal(stream.captionAudio({startMs:1650,endMs:1800}).pcm.length,0);
+ assert.equal(stream.audioFor({startMs:1100,endMs:1300}).length,7*512);
+ stream.stop();
+});

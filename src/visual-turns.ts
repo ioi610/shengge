@@ -1,3 +1,4 @@
+import {isDialogueText} from './sentence-confirmation';
 import { languageCode } from './source-language';
 import type { Transcript } from './background-captions';
 import type {SpeakerFrame} from './speaker-turns';
@@ -144,6 +145,15 @@ export class VisualTurns {
     if (this.closed.length > 12) this.closed.shift();
     return turn;
   }
+  /** At the real media end no subsequent frame can close the final subtitle. */
+  finalSpokenLine(endMs:number):VisualTurn|undefined {
+    const run=this.current;
+    if(!run||!this.supported(run)||endMs<run.last||endMs-run.last>460)return;
+    return {
+      text:run.text,confidence:run.confidence,startMs:Math.max(this.origin,run.startMs-150),
+      endMs:Math.min(endMs,run.last+120),...(run.refHits>=2?{reference:run.reference}:{})
+    };
+  }
   earliestSpokenThrough(turn:VisualTurn){
     return this.closed.find(prior=>prior.endMs<=turn.startMs &&
       (this.spokenClosed.has(prior)||this.hasVoice(prior.startMs,prior.endMs)))??turn;
@@ -241,16 +251,37 @@ export class VisualTurns {
   }
 }
 const normalize = (text: string) => text.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
+// Whisper often writes a counted quantity with Arabic digits while the
+// subtitle uses kanji. Leave names, idioms and uncounted kanji untouched.
+const countedDigit=/(?<![0-9〇零一二三四五六七八九十百千万])([一二三四五六七八九])(?=[匹個枚本人冊台羽頭杯回秒歳階件])/gu;
+const countedQuantities=(s:string)=>s.match(/[0-9]+[匹個枚本人冊台羽頭杯回秒歳階件]/gu)?.join('|');
+const speechKey=(s:string)=>normalize(s).replace(countedDigit,ch=>String('〇一二三四五六七八九'.indexOf(ch)));
+/** Brief replies have too few character pairs for fuzzy matching. Only a
+ * complete, aligned reading inside this exact audio crop can verify one. */
+export function exactShortJapaneseSpeech(reading:string,result:Transcript|undefined,durationMs:number){
+  const text=normalize(reading);
+  if(text.length<2||text.length>3||!/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)||
+     languageCode(result?.language)!=='ja'||result?.segments.length!==1)return false;
+  const row=result.segments[0];
+  if(row.timing!=='aligned'||!((row.confidence??0)>=.85)||!isDialogueText(row.text)||normalize(row.text)!==text||
+     !(row.startMs>=0&&row.endMs<=Math.max(durationMs,1000)&&row.endMs-row.startMs>=120))return false;
+  const words=row.words?.filter(w=>normalize(w.text));
+  return !!words?.length&&normalize(words.map(w=>w.text).join(''))===text&&words.every((w,i)=>
+    w.startMs>=row.startMs&&w.endMs>w.startMs&&w.endMs<=Math.min(durationMs,row.endMs)&&(i===0||w.startMs>=words[i-1].startMs));
+}
 /** Check a same-time audio hypothesis before learning that the visible Japanese
  * line is in the source language. A dubbed video's printed translation alone
  * cannot establish the language of its soundtrack. */
 export function sameJapaneseSpeech(reading: string, transcript?: Transcript) {
   if (languageCode(transcript?.language) !== 'ja') return false;
-  const text = normalize(reading);
+  const text = speechKey(reading);
   if (text.length < 4) return false;
+  const printedCount=countedQuantities(text);
   return transcript!.segments.some((row) => {
     if ((row.confidence ?? 0) < 0.6) return false;
-    const heard = normalize(row.text);
+    const heard = speechKey(row.text);
+    const heardCount=countedQuantities(heard);
+    if(printedCount&&heardCount&&printedCount!==heardCount)return false;
     if (heard.length < 4) return false;
     const pairs = new Set(Array.from(text.slice(1), (_, i) => text.slice(i, i + 2)));
     let matched = 0;

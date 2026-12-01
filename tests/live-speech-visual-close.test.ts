@@ -197,3 +197,18 @@ for(const earlierHadVoice of [true,false]){
   assert.equal(s.video.paused,true);assert.equal(s.video.playCalls,2);assert.deepEqual(s.video.seeks,[]);
  });
 }
+
+test('a distinct printed reply eligible during a slow decode gets its own audio check',async t=>{
+ const s=await setup(t);
+ s.setReading({text:'あと一匹',confidence:.99,min:.96});
+ for(const at of [161.3,161.55,161.8,162.4]){
+  if(at===162.4)s.setReading(undefined);
+  s.video.position=at;s.video.frame!(0,{mediaTime:at} as VideoFrameCallbackMetadata);await tick();
+ }
+ assert.equal(s.checks.length,1);
+ s.checks[0].resolve(undefined);await tick();assert.equal(s.checks.length,2);
+ s.checks[1].resolve({language:'japanese',segments:[{text:'あと1匹!',confidence:.78,startMs:120,endMs:880}]});
+ const line=await s.pending;assert.equal(line?.text,'あと一匹');
+ assert.ok(line!.startMs>=161000&&line!.endMs<162400);
+ assert.deepEqual(s.video.seeks,[]);
+});
