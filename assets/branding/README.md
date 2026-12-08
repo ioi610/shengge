@@ -9,6 +9,6 @@
 
 ## macOS 图标
 
-`macos-icon.svg` 来自 `public/favicon.svg` 的原始路径：删除铺满画布的 `app-tile`，保留中间彩色播放器及播放/暂停图案。以图案中心 (256, 265) 为基准放大 1.32 倍后居中到 (256, 256)，可见宽度约为画布的 80.4%，四周透明。
+`macos-icon.svg` 来自 `public/favicon.svg` 的原始路径：删除铺满画布的 `app-tile`，保留中间彩色播放器及播放/暂停图案。以图案中心 (256, 265) 为基准放大 1.32 倍后居中到 (256, 256)，可见宽度约为画布的 80.4%，四周透明。播放三角和暂停双竖条通过 `transport-cutout` 遮罩真正镂空，导出的 PNG 在这些区域 alpha 为 0，可透出 Dock 或桌面背景。`surface-light` 渐变与 `sculpted-edge` 内侧高光/阴影形成柔和倒角；光影只作用于彩色实体，不填充镂空或扩大图标轮廓。
 
 `macos-icon-512.png` 用于运行中的 Dock 图标，`macos-icon-1024.png` 用于生成 ICNS。两者直接从 SVG 透明渲染；Finder 与运行中图标保持相同轮廓。页面与 Chrome 扩展继续使用原有 favicon 版本。

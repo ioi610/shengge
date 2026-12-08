@@ -1,21 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<title>声格 · macOS 透明播放器图标</title>
+<title>声格 · macOS 立体镂空播放器图标</title>
 <defs>
  <linearGradient id="coral" x1="190" y1="128" x2="402" y2="282" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC277"/><stop offset="1" stop-color="#FF728D"/></linearGradient>
  <linearGradient id="violet" x1="176" y1="380" x2="412" y2="268" gradientUnits="userSpaceOnUse"><stop stop-color="#8269F0"/><stop offset="1" stop-color="#C6A1FF"/></linearGradient>
  <linearGradient id="mint" x1="124" y1="340" x2="210" y2="134" gradientUnits="userSpaceOnUse"><stop stop-color="#98F0C6"/><stop offset="1" stop-color="#31B9CA"/></linearGradient>
  <clipPath id="player-shape"><path d="M180 128H332C376.183 128 412 163.817 412 208V276C412 320.183 376.183 356 332 356H228L164 400C153.4 407.3 140 399.8 140 387V345.3C115.7 331.5 100 305.6 100 276V208C100 163.817 135.817 128 180 128Z"/></clipPath>
-</defs>
-<g transform="translate(256 256) scale(1.32) translate(-256 -265)">
-<g clip-path="url(#player-shape)">
- <path id="warm-video" d="M90 120H422V410H90Z" fill="url(#coral)"/>
- <path id="violet-response" d="M100 330C181 298 254 320 308 286C349 260 371 236 422 250V410H100Z" fill="url(#violet)"/>
- <path id="mint-listening" d="M90 120H212C236 168 220 205 216 248C211 294 237 333 223 361C208 388 177 396 137 410H90Z" fill="url(#mint)"/>
-</g>
-<g id="pause" fill="#151A2B">
+<mask id="transport-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" style="mask-type:luminance">
+<rect width="512" height="512" fill="white"/>
+<g id="pause" fill="black">
  <path d="M148 184 L163 192 Q169 195 169 202V282Q169 289 163 292L148 300Q140 304.5 140 295V189Q140 179.5 148 184Z"/>
  <path d="M190 184 L205 192 Q211 195 211 202V282Q211 289 205 292L190 300Q182 304.5 182 295V189Q182 179.5 190 184Z"/>
 </g>
-<path id="play" d="M250 180L343 234Q359 243 343 252L250 306Q234 315 234 297V189Q234 171 250 180Z" fill="#151A2B"/>
+<path id="play" d="M250 180L343 234Q359 243 343 252L250 306Q234 315 234 297V189Q234 171 250 180Z" fill="black"/>
+</mask>
+ <linearGradient id="surface-light" x1="180" y1="128" x2="300" y2="390" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#FFFFFF" stop-opacity=".36"/><stop offset=".4" stop-color="#FFFFFF" stop-opacity=".02"/><stop offset=".68" stop-color="#36235F" stop-opacity=".05"/><stop offset="1" stop-color="#36235F" stop-opacity=".25"/>
+ </linearGradient>
+ <filter id="sculpted-edge" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="soft-alpha"/>
+  <feOffset in="soft-alpha" dx="0" dy="3" result="lower-alpha"/>
+  <feComposite in="SourceAlpha" in2="lower-alpha" operator="out" result="lit-edge"/>
+  <feFlood flood-color="#FFFFFF" flood-opacity=".7" result="light"/>
+  <feComposite in="light" in2="lit-edge" operator="in" result="highlight"/>
+  <feComposite in="highlight" in2="SourceGraphic" operator="over" result="lit-surface"/>
+  <feOffset in="soft-alpha" dx="0" dy="-4" result="upper-alpha"/>
+  <feComposite in="SourceAlpha" in2="upper-alpha" operator="out" result="shaded-edge"/>
+  <feFlood flood-color="#302246" flood-opacity=".48" result="shade"/>
+  <feComposite in="shade" in2="shaded-edge" operator="in" result="inner-shade"/>
+  <feComposite in="inner-shade" in2="lit-surface" operator="over"/>
+ </filter>
+</defs>
+<g transform="translate(256 256) scale(1.32) translate(-256 -265)">
+<g filter="url(#sculpted-edge)">
+<g clip-path="url(#player-shape)" mask="url(#transport-cutout)">
+ <path id="warm-video" d="M90 120H422V410H90Z" fill="url(#coral)"/>
+ <path id="violet-response" d="M100 330C181 298 254 320 308 286C349 260 371 236 422 250V410H100Z" fill="url(#violet)"/>
+ <path id="mint-listening" d="M90 120H212C236 168 220 205 216 248C211 294 237 333 223 361C208 388 177 396 137 410H90Z" fill="url(#mint)"/>
+ <path d="M90 120H422V410H90Z" fill="url(#surface-light)"/>
+</g>
+</g>
 </g>
 </svg>
