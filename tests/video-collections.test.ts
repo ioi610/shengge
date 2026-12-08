@@ -27,3 +27,13 @@ test('boundary moves preserve order and failed storage writes roll back',async t
  const store=new VideoCollections('collections-'+crypto.randomUUID());try{const c=await store.create('测试',0,a+'\n'+b);await store.move(c.id,c.videos[0].videoKey,-1);assert.deepEqual((await store.list())[0].videos,c.videos);
  const mock=t.mock.method(IDBObjectStore.prototype,'put',()=>{throw new DOMException('full','QuotaExceededError');});await assert.rejects(store.rename(c.id,'未保存',2));mock.mock.restore();assert.equal((await store.list())[0].name,'测试');}finally{await store.close();}
 });
+test('create and batch add save names with their video identity, not the input position',async()=>{
+ const store=new VideoCollections('named-collections-'+crypto.randomUUID());try{
+  const [first,second]=collectionLinks(a+'\n'+b),third=collectionLinks(y)[0];
+  const c=await store.create('剧情片',0,a+'\n'+b,{[first.videoKey]:'第 01 集 · 初次见面',[second.videoKey]:'第二集：重逢'});
+  assert.equal(c.videos[0].title,'第 01 集 · 初次见面');assert.equal(c.videos[1].title,'第二集：重逢');
+  await store.add(c.id,y+'\n'+a,{[third.videoKey]:'特别篇',[first.videoKey]:'不应覆盖原集名'});
+  const saved=(await store.list())[0];assert.equal(saved.videos.length,3);assert.equal(saved.videos[0].title,'第 01 集 · 初次见面');assert.equal(saved.videos[2].title,'特别篇');
+  assert.throws(()=>store.add(c.id,b,{[second.videoKey]:' '}),/名称/);assert.equal((await store.list())[0].videos[1].title,'第二集：重逢');
+ }finally{await store.close();}
+});

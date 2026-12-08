@@ -37,15 +37,16 @@ export class VideoCollections {
    const value=q.result as VideoCollection;edit(value);value.updatedAt=Date.now();store.put(value);done(value);
   }catch(e){fail(e);}};});
  }
- create(name:string,color=0,links=''){
+ create(name:string,color=0,links='',names:Record<string,string>={}){
   const label=title(name,80),parsed=collectionLinks(links);
+  const named=new Map(parsed.filter(v=>names[v.videoKey]!==undefined).map(v=>[v.videoKey,title(names[v.videoKey],160)]));
   if(!Number.isInteger(color)||color<0||color>3)throw Error('请选择一种封面颜色。');
-  const now=Date.now(),value:VideoCollection={id:crypto.randomUUID(),name:label,color,videos:parsed.map((v,i)=>({...v,title:`第 ${String(i+1).padStart(2,'0')} 集`})),createdAt:now,updatedAt:now};
+  const now=Date.now(),value:VideoCollection={id:crypto.randomUUID(),name:label,color,videos:parsed.map((v,i)=>({...v,title:named.get(v.videoKey)??`第 ${String(i+1).padStart(2,'0')} 集`})),createdAt:now,updatedAt:now};
   return this.write<VideoCollection>((store,done)=>{store.add(value);done(value);});
  }
  rename(id:string,name:string,color:number){const label=title(name,80);if(!Number.isInteger(color)||color<0||color>3)throw Error('请选择一种封面颜色。');return this.change(id,c=>{c.name=label;c.color=color;});}
- add(id:string,links:string){const parsed=collectionLinks(links);if(!parsed.length)throw Error('请先粘贴视频链接。');return this.change(id,c=>{
-  const seen=new Set(c.videos.map(v=>v.videoKey));for(const v of parsed)if(!seen.has(v.videoKey)){seen.add(v.videoKey);c.videos.push({...v,title:`第 ${String(c.videos.length+1).padStart(2,'0')} 集`});}
+ add(id:string,links:string,names:Record<string,string>={}){const parsed=collectionLinks(links);if(!parsed.length)throw Error('请先粘贴视频链接。');const named=new Map(parsed.filter(v=>names[v.videoKey]!==undefined).map(v=>[v.videoKey,title(names[v.videoKey],160)]));return this.change(id,c=>{
+  const seen=new Set(c.videos.map(v=>v.videoKey));for(const v of parsed)if(!seen.has(v.videoKey)){seen.add(v.videoKey);c.videos.push({...v,title:named.get(v.videoKey)??`第 ${String(c.videos.length+1).padStart(2,'0')} 集`});}
  });}
  renameVideo(id:string,key:string,name:string){const label=title(name,160);return this.change(id,c=>{const v=c.videos.find(v=>v.videoKey===key);if(v)v.title=label;});}
  move(id:string,key:string,direction:-1|1){return this.change(id,c=>{const index=c.videos.findIndex(v=>v.videoKey===key),next=index+direction;if(index>=0&&next>=0&&next<c.videos.length)[c.videos[index],c.videos[next]]=[c.videos[next],c.videos[index]];});}

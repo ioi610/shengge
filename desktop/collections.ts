@@ -1,4 +1,4 @@
-import {VideoCollections,type VideoCollection,type CollectionVideo} from '../src/records/video-collections';
+import {collectionLinks,VideoCollections,type VideoCollection,type CollectionVideo} from '../src/records/video-collections';
 import {extensionClient} from '../src/records/client';
 
 const colors=['青绿','珊瑚','紫色','暮蓝'];
@@ -27,11 +27,21 @@ export function mountCollections(){
  }
  function nameField(form:HTMLFormElement,value='',label='合集名称',max=80){const wrap=element('label','field-label',label),input=element('input');input.name='name';input.value=value;input.required=true;input.maxLength=max;input.placeholder=label==='合集名称'?'例如：孤独的美食家':'例如：第 01 集 · 初次见面';input.autofocus=true;wrap.append(input);form.append(wrap);}
  function palette(form:HTMLFormElement,color=0){const group=element('fieldset','cover-colors');group.append(element('legend','','封面颜色'));for(const [i,label]of colors.entries()){const wrap=element('label','color-choice');wrap.dataset.color=String(i);const radio=element('input');radio.type='radio';radio.name='color';radio.value=String(i);radio.checked=i===color;radio.setAttribute('aria-label',label);wrap.append(radio,element('span'));group.append(wrap);}form.append(group);}
- function linksField(form:HTMLFormElement,optional=false){const wrap=element('label','field-label',optional?'视频链接（可稍后添加）':'视频链接'),input=element('textarea');input.name='links';input.rows=5;input.placeholder='粘贴视频链接，每行一个';input.required=!optional;input.spellcheck=false;wrap.append(input);form.append(wrap);}
+ function linksField(form:HTMLFormElement,optional=false,existing:CollectionVideo[]=[]){
+  const wrap=element('label','field-label',optional?'视频链接（可稍后添加）':'视频链接'),input=element('textarea');input.name='links';input.rows=3;input.placeholder='粘贴视频链接，每行一个';input.required=!optional;input.spellcheck=false;wrap.append(input);
+  const preview=element('div','episode-name-preview'),drafts=new Map<string,string>(),known=new Set(existing.map(v=>v.videoKey));let current:string[]=[];
+  const renderNames=()=>{preview.replaceChildren();current=[];let links:ReturnType<typeof collectionLinks>;try{links=collectionLinks(input.value);}catch{return;}
+   const fresh=links.filter(v=>!known.has(v.videoKey));if(!fresh.length)return;preview.append(element('h3','','每集名称'));
+   fresh.forEach((v,i)=>{current.push(v.videoKey);const row=element('label','episode-name-item'),meta=element('span','episode-draft-meta');meta.append(element('span','',String(i+1).padStart(2,'0')),element('span','draft-url',v.url));meta.title=v.url;
+    const name=element('input');name.type='text';name.maxLength=160;name.required=true;name.setAttribute('aria-label',`第 ${i+1} 个视频名称`);name.value=drafts.get(v.videoKey)??`第 ${String(existing.length+i+1).padStart(2,'0')} 集`;drafts.set(v.videoKey,name.value);name.oninput=()=>drafts.set(v.videoKey,name.value);row.append(meta,name);preview.append(row);
+   });
+  };
+  input.oninput=renderNames;form.append(wrap,preview);return ()=>Object.fromEntries(current.map(key=>[key,drafts.get(key)!]));
+ }
  const value=(form:HTMLFormElement,name:string)=>String(new FormData(form).get(name)??'');
- function create(){modal('新建合集',form=>{nameField(form);palette(form,all.length%4);linksField(form,true);},async form=>{const c=await library.create(value(form,'name'),Number(value(form,'color')),value(form,'links'));await refresh();navigate(c.id);},'创建合集');}
+ function create(){let names=()=>({});modal('新建合集',form=>{nameField(form);palette(form,all.length%4);names=linksField(form,true);},async form=>{const c=await library.create(value(form,'name'),Number(value(form,'color')),value(form,'links'),names());await refresh();navigate(c.id);},'创建合集');}
  function edit(c:VideoCollection){modal('编辑合集',form=>{nameField(form,c.name);palette(form,c.color);},async form=>{await library.rename(c.id,value(form,'name'),Number(value(form,'color')));await refresh();});}
- function add(c:VideoCollection){modal('添加视频',form=>{linksField(form);},async form=>{const before=c.videos.length;const saved=await library.add(c.id,value(form,'links'));await refresh();notice.textContent=saved.videos.length===before?'这些视频已在合集中。':`已添加 ${saved.videos.length-before} 个视频`;},'添加');}
+ function add(c:VideoCollection){let names=()=>({});modal('添加视频',form=>{names=linksField(form,false,c.videos);},async form=>{const before=c.videos.length;const saved=await library.add(c.id,value(form,'links'),names());await refresh();notice.textContent=saved.videos.length===before?'这些视频已在合集中。':`已添加 ${saved.videos.length-before} 个视频`;},'添加');}
  function renameVideo(c:VideoCollection,v:CollectionVideo){modal('修改集名',form=>nameField(form,v.title,'视频名称',160),async form=>{await library.renameVideo(c.id,v.videoKey,value(form,'name'));await refresh();});}
  function remove(c:VideoCollection,v?:CollectionVideo){modal(v?'移出合集':'删除合集',form=>{form.append(element('p','delete-message',v?`将「${v.title}」移出这个合集？`:`删除「${c.name}」？`),element('p','muted','视频的学习记录会保留。'));},async()=>{if(v)await library.removeVideo(c.id,v.videoKey);else await library.delete(c.id);await refresh();if(!v)navigate();},v?'移出':'删除',true);}
  async function play(v:CollectionVideo){if(loading)return;loading=true;notice.textContent='';const client=extensionClient();try{
@@ -47,7 +57,7 @@ export function mountCollections(){
   if(!c.videos.length){const empty=element('div','collection-empty');empty.append(element('span','empty-symbol','＋'),element('p','','把第一集放进来'),button('添加视频',()=>add(c),'accent'));detail.append(empty);return;}
   const list=element('ol','episode-list');list.setAttribute('aria-label','合集视频');
   c.videos.forEach((v,i)=>{const row=element('li','episode-row'),launch=button('',()=>void play(v),'episode-launch');launch.setAttribute('aria-label',`播放：${v.title}`);const number=element('span','episode-number',String(i+1).padStart(2,'0')),label=element('span','episode-label');label.append(element('strong','',v.title),element('span','episode-source',v.videoKey.startsWith('bilibili:')?'bilibili':'YouTube'));const glyph=element('span','episode-play');glyph.innerHTML=playIcon;launch.append(number,label,glyph);launch.title=v.url;
-   const tools=element('div','episode-tools'),up=iconButton('↑',`上移：${v.title}`,()=>void update(()=>library.move(c.id,v.videoKey,-1))),down=iconButton('↓',`下移：${v.title}`,()=>void update(()=>library.move(c.id,v.videoKey,1)));up.disabled=i===0;down.disabled=i===c.videos.length-1;tools.append(up,down,iconButton('✎',`修改集名：${v.title}`,()=>renameVideo(c,v)),iconButton('×',`移出：${v.title}`,()=>remove(c,v)));row.append(launch,tools);list.append(row);
+   const tools=element('div','episode-tools'),up=iconButton('↑',`上移：${v.title}`,()=>void update(()=>library.move(c.id,v.videoKey,-1))),down=iconButton('↓',`下移：${v.title}`,()=>void update(()=>library.move(c.id,v.videoKey,1)));up.disabled=i===0;down.disabled=i===c.videos.length-1;const rename=button('改名',()=>renameVideo(c,v),'episode-rename');rename.setAttribute('aria-label',`修改集名：${v.title}`);tools.append(up,down,rename,iconButton('×',`移出：${v.title}`,()=>remove(c,v)));row.append(launch,tools);list.append(row);
   });detail.append(list);
  }
  window.addEventListener('hashchange',()=>{notice.textContent='';render();window.scrollTo({top:0});});
