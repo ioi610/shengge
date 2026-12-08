@@ -8,6 +8,7 @@
 - `original-captions.ts`、`background-captions.ts`、`review-caption.ts`：原字幕证据、后台识别结果与复核。
 - `source-language.ts`、`caption-language-evidence.ts`：自动语言证据；`caption-continuity.ts` 处理连续性。
 - `visual-caption-reader.ts`、`visual-character-dictionary.json`、`visual-kana/kanji.ts`：画面文字读取及字符校正。
+- `checked-kanji-caption.ts`：无前文定位的纯汉字候选必须与自动音频识别的完整、对齐原文一致；不凭短句锁定整片语言。
 - `printed-japanese-row.ts`：用连续假名字幕确认原文行位置；音轨已确认日语时，同一行的短汉字字幕可参与对白判断。
 - `printed-caption-correction.ts`：用稳定画面证据校正已识别长句中的单个浊音／半浊音差异，不追加未识别后文。
 - `visual-turns.ts`、`unconfirmed-visual-turns.ts`、`printed-language-history.ts`、`printed-reference-line.ts`、`printed-inference-cache.ts`：视觉字幕时间线、历史与缓存。
@@ -31,3 +32,7 @@
 ## 修改后验证
 
 从根目录运行 `npm run check` 和 `npm test`。重点测试：original-captions.test.ts、caption-language-evidence.test.ts、source-language.test.ts、visual-turns.test.ts、live-playback-captions.test.ts、playback-subtitle-timeline.test.ts。测试入口见 [tests](../../tests/README.md)。涉及真实播放、模型或界面时另按[验收清单](../../docs/development/validation.md)检查；单元测试不代替设备验证。
+
+冷启动纯汉字候选只进入音频核对，不直接预览或作为答案。首次核对不匹配时，可用已采集的最多两秒后续音轨追加一次自动核对；不前跳、不专门等待、不改变原句范围。后续词不能落入目标答案。字幕换行的第一帧保留旧行等待状态，第二帧完成闭合；整行匹配仅容忍一个 32 ms 音频帧的取整差，不放宽半句或跨人声匹配。
+
+音轨已确认／手动选为日语时，有完整媒体映射的 2–6 秒短句优先从已接受的回放起点解码，不把额外前文送入首次推理；保留实采尾部余量、原始音轨和原有后备上下文。更短的回复、源语言未定及旧句补齐仍使用上下文，不增加正常句子的推理次数。

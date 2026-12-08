@@ -1,6 +1,7 @@
 import {matchesPriorPrint} from '../captions/printed-language-history';
 import type {Segment} from '../core/domain';
 import {PrintedJapaneseRow} from '../captions/printed-japanese-row';
+import {checkedKanjiCaption} from '../captions/checked-kanji-caption';
 import {VisualCaptionReader} from '../captions/visual-caption-reader';
 import {exactShortJapaneseSpeech,VisualTurns,sameJapaneseSpeech,type VisualTurn} from '../captions/visual-turns';
 import {UnconfirmedVisualTurns} from '../captions/unconfirmed-visual-turns';
@@ -134,7 +135,7 @@ export class LiveSpeech {
    const releaseCheckedAudio=()=>{
     const deferred=deferredAudio;
     if(!deferred||settled||signal.aborted||!active||!this.adapter.valid||this.adapter.ad||video.seeking||video.paused||document.hidden)return;
-    if(relevantVisualCheck(deferred.boundary)||visual?.openLine(deferred.boundary.startMs,deferred.boundary.endMs,this.adapter.position))return;
+    if(relevantVisualCheck(deferred.boundary)||openPrintedLine(deferred.boundary.startMs,deferred.boundary.endMs,this.adapter.position))return;
     finish(deferred.boundary,undefined,deferred.verified,true);
    };
    const acceptVisual=(turn:VisualTurn,exact=false)=>{
@@ -152,7 +153,8 @@ export class LiveSpeech {
    let nextPrintedCheck:{turn:VisualTurn;position:number}|undefined;
    // Borderline but repeated print may request a same-time audio check. This
    // separate tracker never receives voice votes or supplies preview captions.
-   const printedCandidates=visual?new VisualTurns(origin,.88):undefined;
+   const printedCandidates=visual?new VisualTurns(origin,.88,true):undefined;
+   const openPrintedLine=(start:number,end:number,time:number)=>visual?.openLine(start,end,time)??printedCandidates?.openLine(start,end,time);
    const checkPrinted=(turn:VisualTurn,position:number)=>{
      if(this.language && languageCode(this.language)!=='ja'){trace.skipVisualCheck(turn,this.adapter.position,'non-japanese-source');return;}
      const audio=sentences.printedAudio(turn);
@@ -168,8 +170,30 @@ export class LiveSpeech {
      trace.visual('audioChecks');
      const check=trace.startVisualCheck(turn,this.adapter.position,audio.length/16);
      const knownJapanese=this.selectedLanguage==='ja'||languageCode(this.original.audioConfirmedLanguage)==='ja';
-     void this.captions.transcribe(audio,knownJapanese?'ja':undefined,6500).then(async result=>{
+     const kanjiOnly=/^[\p{Script=Han}々\s\p{P}]{2,24}$/u.test(turn.text);
+     void this.captions.transcribe(audio,knownJapanese&&!kanjiOnly?'ja':undefined,6500).then(async result=>{
       if(settled||signal.aborted||!this.adapter.valid){trace.finishVisualCheck(check,'invalid-window');return;}
+      if(kanjiOnly){
+       const start=Math.max(origin,turn.startMs-320),rate=video.playbackRate;
+       const rangeStart=(turn.startMs-start)/rate,rangeEnd=(turn.endMs-start)/rate;
+       if(checkedKanjiCaption(turn.text,result,rangeStart,rangeEnd,audio.length/16)){
+        trace.finishVisualCheck(check,'matched');acceptVisual(turn,true);return;
+       }
+       trace.finishVisualCheck(check,visualCheckOutcome(result,false));
+       // Reuse only following audio already captured while the first decode
+       // ran. No forward seek, fixed wait or extra replay time. Context words
+       // must stay outside the original printed interval.
+       const end=Math.min(this.adapter.position,turn.endMs+2000);
+       const context=sentences.audioFor({startMs:start,endMs:end});
+       if(context.length<audio.length+6400)return;
+       trace.visual('audioChecks');const retryTrace=trace.startVisualCheck(turn,this.adapter.position,context.length/16);
+       const retry=await this.captions.transcribe(context,undefined,6500);
+       if(settled||signal.aborted||!this.adapter.valid){trace.finishVisualCheck(retryTrace,'invalid-window');return;}
+       const matched=checkedKanjiCaption(turn.text,retry,rangeStart,rangeEnd,context.length/16);
+       trace.finishVisualCheck(retryTrace,visualCheckOutcome(retry,matched));
+       if(matched)acceptVisual(turn,true);
+       return;
+      }
       const exactShort=exactShortJapaneseSpeech(turn.text,result,audio.length/16);
       // A short reply may precede the first long line that identifies the
       // soundtrack. Keep it within this search so later confirmation can recover it.
@@ -224,6 +248,7 @@ export class LiveSpeech {
      if(settled||signal.aborted||!active||!this.adapter.valid||video.seeking||Math.abs(this.adapter.position-position)>650)return;
      observed=true;
      const read=this.japaneseRow.observe(position,raw,`${video.videoWidth}x${video.videoHeight}`,languageCode(this.original.audioConfirmedLanguage)==='ja');
+     if(typeof __SHENGGE_QA__!=='undefined'&&__SHENGGE_QA__&&raw)console.debug('[声格逐帧]',JSON.stringify({position,read}));
      if(typeof __SHENGGE_QA__!=='undefined'&&__SHENGGE_QA__&&raw&&/^[\p{Script=Han}\s\p{P}]+$/u.test(raw.text))console.debug('[声格短句]',JSON.stringify({position,text:raw.text,confidence:raw.confidence,min:raw.min,anchored:read?.originalJapaneseRow,audioLanguage:this.original.audioConfirmedLanguage}));
      if(read && read.confidence>=.93)trace.visual('reads');
      visual.observe(position,read,true);
@@ -235,7 +260,8 @@ export class LiveSpeech {
      const current=useVisual()?visual.preview(position):undefined;
      this.preview=current?{...current,language:'ja'}:undefined;
      if(!turn)return;
-     if(strongTurn && !this.language && visual.hasVoice(turn.startMs,turn.endMs) && matchesPriorPrint(turn,this.printedHistory)){
+     const confirmedScript=/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(turn.text)||visual.matching(turn.startMs,turn.endMs,true)?.text===turn.text;
+     if(strongTurn && confirmedScript && !this.language && visual.hasVoice(turn.startMs,turn.endMs) && matchesPriorPrint(turn,this.printedHistory)){
       // Keep checking this soundtrack independently. Another audio track
       // invalidates this historical hint even if the picture is unchanged.
       const verification=sentences.audioFor(turn);
@@ -244,7 +270,7 @@ export class LiveSpeech {
        if(!this.disposed && result)this.original.recheckPrintedLanguage(result);
       });
      }
-     if(strongTurn && useVisual() && visual.hasVoice(turn.startMs,turn.endMs)){acceptVisual(turn);return;}
+     if(strongTurn && confirmedScript && useVisual() && visual.hasVoice(turn.startMs,turn.endMs)){acceptVisual(turn);return;}
      if(checkingVisual){
       // A slow decode can still be running after the normal cooldown has
       // elapsed. Preserve the next eligible closed row on this capture clock.
@@ -393,15 +419,16 @@ export class LiveSpeech {
      else retained?.remember(visual.spokenLines(),this.adapter.position,retentionEpoch);
     }
     if(!force && !independentBoundary && boundary && !error && !visualResult && !ending && !video.paused && visual &&
-       (relevantVisualCheck(boundary) || visual.openLine(boundary.startMs,boundary.endMs,this.adapter.position))){
+       (relevantVisualCheck(boundary) || openPrintedLine(boundary.startMs,boundary.endMs,this.adapter.position))){
      if(!deferredAudio){
-      deferredAudio={boundary,verified,printedStartMs:(visual.openLine(boundary.startMs,boundary.endMs,this.adapter.position)??visual.matching(boundary.startMs,boundary.endMs,true))?.startMs};
+      deferredAudio={boundary,verified,printedStartMs:(openPrintedLine(boundary.startMs,boundary.endMs,this.adapter.position)??visual.matching(boundary.startMs,boundary.endMs,true))?.startMs};
       const release=()=>{
        const fallback=deferredAudio;
        // Four elapsed wall seconds do not close a line that is still being
        // observed. Recheck its existing bounded freshness; no extra decode,
        // seek or confidence relaxation is involved.
-       if(fallback&&!settled&&visual.openLine(fallback.boundary.startMs,fallback.boundary.endMs,this.adapter.position)){
+       const checkingColdKanji=fallback&&relevantVisualCheck(fallback.boundary)&&/^[\p{Script=Han}々\s\p{P}]{2,24}$/u.test(checkingVisualTurn?.text??'');
+       if(fallback&&!settled&&(checkingColdKanji||openPrintedLine(fallback.boundary.startMs,fallback.boundary.endMs,this.adapter.position))){
         fallbackTimer=setTimeout(release,155);return;
        }
        if(fallback && !settled)finish(fallback.boundary,undefined,fallback.verified,true);
@@ -416,6 +443,7 @@ export class LiveSpeech {
    }
    if(boundary&&!error&&rangeEndMs===undefined&&!visualResult){const {text,language,confidence,...interval}=dialogueLeadIn(boundary,origin);const {pcm,...context}=sentences.captionAudio(interval);const printed=!independentBoundary?visual?.completeMatching(boundary.startMs,boundary.endMs):undefined;
     const spelling=visual?.spellingReference(boundary.startMs,boundary.endMs);
+    if(typeof __SHENGGE_QA__!=='undefined'&&__SHENGGE_QA__)console.debug('[声格字幕输入]',JSON.stringify({boundary,independentBoundary,printed,spelling,context,verified}));
     const decoded=this.caption(pcm,verified,{...context,rate:video.playbackRate,continuation:this.lastBoundaryEnd!==undefined&&Math.abs(origin-this.lastBoundaryEnd)<=150,printed})
      .then(caption=>correctPrintedCaption(caption,spelling));
     boundary={...interval,caption:printed?decoded.then(caption=>{

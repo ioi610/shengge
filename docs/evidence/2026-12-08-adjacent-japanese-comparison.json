@@ -1,0 +1,981 @@
+{
+  "source": "https://www.bilibili.com/video/BV1xo4y1c7Pq/",
+  "date": "2026-12-08",
+  "recordedPcmWavSha256": "c6c78cd971a2757d3d783666b16934f523e6d0d6a65432442f591812c71c963f",
+  "note": "Captions are checked against printed Japanese. No claim of whole-video WER. Original waveform remains local. captured-* uses a single unchanged real playback capture, varying only decode margins/padding.",
+  "experiments": {
+    "cold-asr": [
+      {
+        "label": "cold context",
+        "start": 74,
+        "end": 79,
+        "language": "auto",
+        "pad": null,
+        "elapsedMs": 2398.875,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 820,
+              "endMs": 2460,
+              "text": "大丈夫 大丈夫",
+              "confidence": 0.9987663229306539,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 820,
+                  "endMs": 980,
+                  "text": "大丈夫"
+                },
+                {
+                  "startMs": 2000,
+                  "endMs": 2160,
+                  "text": " 大"
+                },
+                {
+                  "startMs": 2300,
+                  "endMs": 2460,
+                  "text": "丈夫"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "cold context",
+        "start": 74,
+        "end": 80,
+        "language": "auto",
+        "pad": null,
+        "elapsedMs": 2194.6849999427795,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 800,
+              "endMs": 2440,
+              "text": "大丈夫 大丈夫",
+              "confidence": 0.6884660720825195,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 800,
+                  "endMs": 960,
+                  "text": "大丈夫"
+                },
+                {
+                  "startMs": 2000,
+                  "endMs": 2160,
+                  "text": " 大"
+                },
+                {
+                  "startMs": 2280,
+                  "endMs": 2440,
+                  "text": "丈夫"
+                }
+              ]
+            },
+            {
+              "startMs": 4020,
+              "endMs": 5880,
+              "text": "ニンニク 入れますか?",
+              "confidence": 0.8084108200338151,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 4020,
+                  "endMs": 4180,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 4140,
+                  "endMs": 4300,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 4360,
+                  "endMs": 4520,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 4820,
+                  "endMs": 4980,
+                  "text": " "
+                },
+                {
+                  "startMs": 4920,
+                  "endMs": 5080,
+                  "text": "入"
+                },
+                {
+                  "startMs": 4960,
+                  "endMs": 5120,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 5140,
+                  "endMs": 5300,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 5300,
+                  "endMs": 5460,
+                  "text": "か"
+                },
+                {
+                  "startMs": 5720,
+                  "endMs": 5880,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "cold context",
+        "start": 74,
+        "end": 81,
+        "language": "auto",
+        "pad": null,
+        "elapsedMs": 2226.670000076294,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 820,
+              "endMs": 2460,
+              "text": "大丈夫 大丈夫",
+              "confidence": 0.689039945602417,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 820,
+                  "endMs": 980,
+                  "text": "大丈夫"
+                },
+                {
+                  "startMs": 2000,
+                  "endMs": 2160,
+                  "text": " 大"
+                },
+                {
+                  "startMs": 2300,
+                  "endMs": 2460,
+                  "text": "丈夫"
+                }
+              ]
+            },
+            {
+              "startMs": 4020,
+              "endMs": 5880,
+              "text": "ニンニク 入れますか?",
+              "confidence": 0.8063413500785828,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 4020,
+                  "endMs": 4180,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 4140,
+                  "endMs": 4300,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 4360,
+                  "endMs": 4520,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 4820,
+                  "endMs": 4980,
+                  "text": " "
+                },
+                {
+                  "startMs": 4920,
+                  "endMs": 5080,
+                  "text": "入"
+                },
+                {
+                  "startMs": 4960,
+                  "endMs": 5120,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 5140,
+                  "endMs": 5300,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 5300,
+                  "endMs": 5460,
+                  "text": "か"
+                },
+                {
+                  "startMs": 5720,
+                  "endMs": 5880,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "cold context",
+        "start": 73,
+        "end": 81,
+        "language": "auto",
+        "pad": null,
+        "elapsedMs": 2185.2450001239777,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1760,
+              "endMs": 3420,
+              "text": "大丈夫 大丈夫",
+              "confidence": 0.47597455481688183,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1760,
+                  "endMs": 1920,
+                  "text": "大丈夫"
+                },
+                {
+                  "startMs": 3000,
+                  "endMs": 3160,
+                  "text": " 大"
+                },
+                {
+                  "startMs": 3260,
+                  "endMs": 3420,
+                  "text": "丈夫"
+                }
+              ]
+            },
+            {
+              "startMs": 5040,
+              "endMs": 6140,
+              "text": "ニンニク 入れますか?",
+              "confidence": 0.7906710935963525,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 5040,
+                  "endMs": 5200,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 5140,
+                  "endMs": 5300,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 5360,
+                  "endMs": 5520,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 5800,
+                  "endMs": 5960,
+                  "text": " "
+                },
+                {
+                  "startMs": 5920,
+                  "endMs": 6080,
+                  "text": "入"
+                },
+                {
+                  "startMs": 5980,
+                  "endMs": 6140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 5980,
+                  "endMs": 6140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 5980,
+                  "endMs": 6140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 5980,
+                  "endMs": 6140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      }
+    ],
+    "captured-asr": [
+      {
+        "label": "captured current",
+        "start": 4.256,
+        "end": 8.16,
+        "language": "ja",
+        "pad": 0,
+        "elapsedMs": 2174.75,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1080,
+              "endMs": 2140,
+              "text": "任肉入れますか",
+              "confidence": 0.6238676781455675,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1080,
+                  "endMs": 1240,
+                  "text": "任"
+                },
+                {
+                  "startMs": 1300,
+                  "endMs": 1460,
+                  "text": "肉"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured current",
+        "start": 4.256,
+        "end": 8.16,
+        "language": "ja",
+        "pad": 160,
+        "elapsedMs": 2349.005000114441,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1240,
+              "endMs": 2140,
+              "text": "任肉入れますか?",
+              "confidence": 0.9157081757272992,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1240,
+                  "endMs": 1400,
+                  "text": "任"
+                },
+                {
+                  "startMs": 1480,
+                  "endMs": 1640,
+                  "text": "肉"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured current",
+        "start": 4.256,
+        "end": 8.16,
+        "language": "ja",
+        "pad": 320,
+        "elapsedMs": 2279.1900000572205,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1420,
+              "endMs": 2140,
+              "text": "任役入れますか?",
+              "confidence": 0.8882711614881244,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1420,
+                  "endMs": 1580,
+                  "text": "任"
+                },
+                {
+                  "startMs": 1600,
+                  "endMs": 1760,
+                  "text": "役"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured current",
+        "start": 4.256,
+        "end": 8.16,
+        "language": "ja",
+        "pad": 480,
+        "elapsedMs": 2307.7799999713898,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1580,
+              "endMs": 2140,
+              "text": "任役入れますか?",
+              "confidence": 0.872815945318767,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1580,
+                  "endMs": 1740,
+                  "text": "任"
+                },
+                {
+                  "startMs": 1740,
+                  "endMs": 1900,
+                  "text": "役"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured current",
+        "start": 4.256,
+        "end": 8.16,
+        "language": "ja",
+        "pad": 640,
+        "elapsedMs": 2509.189999818802,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1720,
+              "endMs": 2140,
+              "text": "任肉入れますか?",
+              "confidence": 0.8804632680756705,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1720,
+                  "endMs": 1880,
+                  "text": "任"
+                },
+                {
+                  "startMs": 1940,
+                  "endMs": 2100,
+                  "text": "肉"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured bounded",
+        "start": 4.448,
+        "end": 7.904,
+        "language": "ja",
+        "pad": 0,
+        "elapsedMs": 2038.8399999141693,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 860,
+              "endMs": 2140,
+              "text": "ニンニク入れますか?",
+              "confidence": 0.7457387987524271,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 860,
+                  "endMs": 1020,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 960,
+                  "endMs": 1120,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 1160,
+                  "endMs": 1320,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 1760,
+                  "endMs": 1920,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1800,
+                  "endMs": 1960,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured bounded",
+        "start": 4.448,
+        "end": 7.904,
+        "language": "ja",
+        "pad": 160,
+        "elapsedMs": 1999.715000152588,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1020,
+              "endMs": 2140,
+              "text": "ニンニク入れますか",
+              "confidence": 0.7706869351012366,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1020,
+                  "endMs": 1180,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 1120,
+                  "endMs": 1280,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 1320,
+                  "endMs": 1480,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 1920,
+                  "endMs": 2080,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "captured bounded",
+        "start": 4.448,
+        "end": 7.904,
+        "language": "ja",
+        "pad": 320,
+        "elapsedMs": 2026.119999885559,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1180,
+              "endMs": 2140,
+              "text": "ニンニク入れますか",
+              "confidence": 0.7557979566710336,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1180,
+                  "endMs": 1340,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 1280,
+                  "endMs": 1440,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 1480,
+                  "endMs": 1640,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      }
+    ],
+    "margin-asr": [
+      {
+        "label": "remove prefix",
+        "start": 4.448,
+        "end": 8.16,
+        "language": "ja",
+        "pad": 160,
+        "elapsedMs": 2253.1749999523163,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1020,
+              "endMs": 2140,
+              "text": "ニンニク入れますか",
+              "confidence": 0.7682783156633377,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1020,
+                  "endMs": 1180,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 1120,
+                  "endMs": 1280,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 1320,
+                  "endMs": 1480,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 1920,
+                  "endMs": 2080,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "remove suffix",
+        "start": 4.256,
+        "end": 7.904,
+        "language": "ja",
+        "pad": 160,
+        "elapsedMs": 2374.7750000953674,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1240,
+              "endMs": 2140,
+              "text": "任肉入れますか?",
+              "confidence": 0.9190625378063747,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1240,
+                  "endMs": 1400,
+                  "text": "任"
+                },
+                {
+                  "startMs": 1460,
+                  "endMs": 1620,
+                  "text": "肉"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "?"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "label": "keep tail 160",
+        "start": 4.448,
+        "end": 8.064,
+        "language": "ja",
+        "pad": 160,
+        "elapsedMs": 2012.4250001907349,
+        "result": {
+          "streaming": true,
+          "language": "japanese",
+          "segments": [
+            {
+              "startMs": 1020,
+              "endMs": 2140,
+              "text": "ニンニク入れますか",
+              "confidence": 0.7683849441153663,
+              "timing": "aligned",
+              "words": [
+                {
+                  "startMs": 1020,
+                  "endMs": 1180,
+                  "text": "ニ"
+                },
+                {
+                  "startMs": 1120,
+                  "endMs": 1280,
+                  "text": "ンニ"
+                },
+                {
+                  "startMs": 1320,
+                  "endMs": 1480,
+                  "text": "ク"
+                },
+                {
+                  "startMs": 1920,
+                  "endMs": 2080,
+                  "text": "入"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "れ"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "ます"
+                },
+                {
+                  "startMs": 1980,
+                  "endMs": 2140,
+                  "text": "か"
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      }
+    ]
+  }
+}

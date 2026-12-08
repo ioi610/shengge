@@ -25,7 +25,7 @@ export class VisualTurns {
     prior?:SpeakerWindow&{bins:Set<number>};
     supportedLate?:boolean;
   }>();
-  constructor(private origin: number,private readingThreshold=0.93) {}
+  constructor(private origin: number,private readingThreshold=0.93,private checkUnconfirmedKanji=false) {}
   hear(time: number, probability: number) {
     const bin = Math.floor(time / 32);
     if (probability >= 0.35) this.voice.add(bin);
@@ -80,7 +80,7 @@ export class VisualTurns {
       reading.confidence >= this.readingThreshold &&
       reading.min >= 0.65 &&
       reading.text.length <= 90 &&
-      (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(reading.text) || reading.originalJapaneseRow===true && reading.confidence>=.97 && reading.min>=.8 && /^[\p{Script=Han}々\s\p{P}]{2,24}$/u.test(reading.text)) &&
+      (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(reading.text) || (reading.originalJapaneseRow===true || this.checkUnconfirmedKanji) && reading.confidence>=.97 && reading.min>=.8 && /^[\p{Script=Han}々]{2,12}$/u.test(normalize(reading.text))) &&
       /^[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{P}\p{N}\sー〜～]+$/u.test(reading.text);
     if (
       valid &&
@@ -213,7 +213,8 @@ export class VisualTurns {
    * acoustic interval with the same complete on-screen sentence. */
   completeMatching(start:number,end:number){
     const run=this.matching(start,end,true);
-    return run&&this.closed.includes(run)&&start<=run.startMs&&end>=run.endMs?run:undefined;
+    // One 32 ms audio frame can straddle the padded printed endpoint.
+    return run&&this.closed.includes(run)&&start<=run.startMs+32&&end>=run.endMs-32?run:undefined;
   }
   /** A line waiting for the second changed frame is not a closed turn yet.
    * It may only corroborate spelling already present in audio, never define
@@ -229,7 +230,10 @@ export class VisualTurns {
    * show that this same on-screen run has not closed yet. This only postpones
    * a provisional boundary; it supplies neither voice nor language evidence. */
   openLine(start:number,end:number,time:number){
-    const run=this.current;
+    // The first changed frame moves the old row to previous. Keep its
+    // existing deferral until the second changed frame closes it, otherwise
+    // the acoustic fallback wins in this one-frame gap and decodes context.
+    const run=this.current?.hits===1&&this.previous?this.previous:this.current;
     if(run&&run.hits>=2&&time-run.last<700&&time-run.startMs<8000&&
       Math.min(end,run.last+100)-Math.max(start,run.startMs-150)>=Math.min(280,(end-start)*.6))
       return {startMs:Math.max(this.origin,run.startMs-150),endMs:run.last+100};

@@ -3,6 +3,7 @@ import {SourceLanguage,languageCode,languageEvidence} from './source-language';
 import {isDialogueText} from '../recognition/sentence-confirmation';
 import {restoreCaptionContinuity} from './caption-continuity';
 import {CaptionLanguageEvidence,completeCaptionRow,type CaptionEvidenceRange} from './caption-language-evidence';
+declare const __SHENGGE_QA__:boolean;
 export type CaptionContext={prefixMs:number;suffixMs?:number;mediaStartMs?:number;rate?:number;continuation?:boolean;printed?:{text:string;confidence:number}};
 type Entry={pcm:Float32Array;prefixMs:number;suffixMs:number;separator:number;mediaStartMs?:number;rate?:number;printed?:CaptionContext['printed'];provisional?:Caption;attemptedLanguage?:string;attemptedRevision?:number;resolve?: (value:Caption|undefined)=>void};
 const printedText=(text:string)=>text.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'');
@@ -129,11 +130,18 @@ export class OriginalCaptions {
   // long. It changes decoder context only, never the player's timeline.
   // Live chunks retain their real quiet lead-in and need no fabricated silence.
   // Only words after prefixMs belong to the caption; context stays invisible.
-  const audio=new Float32Array(length+entries.slice(1).reduce((n,e)=>n+e.separator,0));const ranges:{entry:Entry;start:number;end:number}[]=[];let offset=0;
-  for(const [index,entry]of entries.entries()){if(index)offset+=entry.separator;audio.set(entry.pcm,offset);ranges.push({entry,start:offset/16+entry.prefixMs,end:(offset+entry.pcm.length)/16-entry.suffixMs});offset+=entry.pcm.length;}
+  // A known-language, closed short turn already has its quiet onset inside
+  // the accepted replay. Extra preceding context can change ニンニク into
+  // unrelated kanji even with high confidence. Decode the target first;
+  // retain its real closing margin and the full original PCM for backfill.
+  const targetMs=newestPending.pcm.length/16-newestPending.prefixMs-newestPending.suffixMs;
+  const focusedPrefix=source==='ja'&&!contextRetry&&entries.length===1&&newestPending.mediaStartMs!==undefined&&newestPending.rate!==undefined&&targetMs>=2000&&targetMs<=6000?Math.round(newestPending.prefixMs*16):0;
+  const audio=new Float32Array(length-focusedPrefix+entries.slice(1).reduce((n,e)=>n+e.separator,0));const ranges:{entry:Entry;start:number;end:number}[]=[];let offset=0;
+  for(const [index,entry]of entries.entries()){if(index)offset+=entry.separator;const trim=index===0?focusedPrefix:0,pcm=entry.pcm.subarray(trim);audio.set(pcm,offset);ranges.push({entry,start:offset/16+entry.prefixMs-trim/16,end:(offset+pcm.length)/16-entry.suffixMs});offset+=pcm.length;}
   try{
    const probe=!source||!this.forced&&++this.calls%6===0;
    const result=await this.decoder.transcribe(audio,probe?undefined:source,30000,false);
+   if(typeof __SHENGGE_QA__!=='undefined'&&__SHENGGE_QA__)console.debug('[声格字幕解码]',JSON.stringify({source,probe,ranges:ranges.map(r=>({start:r.start,end:r.end,mediaStart:r.entry.mediaStartMs})),result}));
    if(generation!==this.generation||!result)return;
    // A review may confirm another source while this decode is queued. A
    // result forced to the old language cannot undo that newer evidence.

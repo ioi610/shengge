@@ -454,6 +454,20 @@ test('restoring an earlier turn drops later PCM and fences its in-flight result 
  try{
   q.discardAfter(13000);assert.equal(await future,undefined);
   release({language:'english',segments:[{text:'This belongs to the later discarded window.',startMs:500,endMs:1500,confidence:.9}]});
-  assert.equal((await first)?.text,'前の字幕');assert.deepEqual(calls,[48000,48000]);assert.equal(q.language,'ja');
+  assert.equal((await first)?.text,'前の字幕');assert.deepEqual(calls,[48000-320*16,48000],'first decode focuses the turn; backfill retains its original context but drops future PCM');assert.equal(q.language,'ja');
  }finally{q.dispose();await first;}
+});
+
+test('known Japanese short turns decode their accepted onset without preceding context, keeping the captured tail',async()=>{
+ const pcm=Float32Array.from({length:3904*16},(_,i)=>i/100000),calls:Float32Array[]=[];
+ const q=new OriginalCaptions({transcribe:async(audio:Float32Array)=>{calls.push(audio);return {language:'japanese',segments:[{startMs:300,endMs:2800,text:'ニンニク入れますか',confidence:.768,timing:'aligned',words:[{startMs:300,endMs:2800,text:'ニンニク入れますか'}]}]};},enqueue:async()=>undefined} as unknown as BackgroundCaptions);
+ q.setLanguage('ja');
+ const value=await q.enqueue(pcm,undefined,{prefixMs:192,suffixMs:256,mediaStartMs:76941,rate:1});
+ assert.equal(value?.text,'ニンニク入れますか');assert.equal(calls.length,1);
+ assert.deepEqual(calls[0],pcm.slice(192*16),'only extra leading context is omitted; closing audio stays');q.dispose();
+});
+test('sub-two-second replies still retain natural preceding context for decoding',async()=>{
+ const pcm=new Float32Array(2400*16),calls:number[]=[];
+ const q=new OriginalCaptions({transcribe:async(audio:Float32Array)=>{calls.push(audio.length);return {language:'japanese',segments:[{startMs:400,endMs:1800,text:'それに',confidence:.9}]};},enqueue:async()=>undefined} as unknown as BackgroundCaptions);
+ q.setLanguage('ja');await q.enqueue(pcm,undefined,{prefixMs:320,suffixMs:320,mediaStartMs:10000,rate:1});assert.deepEqual(calls,[pcm.length]);q.dispose();
 });
