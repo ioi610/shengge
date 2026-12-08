@@ -28,6 +28,7 @@ export type WorkspaceOptions={savedClips?:Clip[];printedHistory?:Segment[];targe
 export class Workspace {
  private sourceLanguage?:string;private english=new EnglishTranslation();private translationBusy=false;private translationProgress='准备英文译文…';private translationGeneration=0;private translations?:SessionTranslations;private languageInput?:HTMLSelectElement;private englishButton?:HTMLButtonElement;
  private englishWanted=false;
+ private languageSelectionKey?:string;
  private checkedEnglishLanguage?:string;
  private previewKey='';
  private previewEnglish='';
@@ -75,6 +76,7 @@ export class Workspace {
   const line=lines[lo-1];return line&&ms<line.endMs?line:undefined;
  }
  private updateSubtitle(){
+  this.syncSourceLanguage();
   const e=this.engine,visible=e&&!this.discovering&&this.showCaptions&&['listen','shadow'].includes(e.mode);const s=e?.segment;
   const preview=this.showCaptions && this.discovering ? this.live?.preview : undefined;
   const key=preview && this.english.enabled ? JSON.stringify([preview.text,preview.reference]) : '';
@@ -135,6 +137,19 @@ export class Workspace {
  private setSourceLanguage(value:string){
   this.sourceLanguage=languageCode(value);this.stopPlaybackReader();this.live?.useLanguage(this.sourceLanguage);
   this.checkedEnglishLanguage=undefined;this.english.disable();this.translationGeneration++;this.renderControls();
+ }
+ private syncSourceLanguage(){
+  const input=this.languageInput;if(!input)return;
+  const selected=this.sourceLanguage??'auto';
+  // A live session must confirm its soundtrack before the selector names it.
+  // Displaying that result must not force the recognizer into a fixed language.
+  const detected=this.sourceLanguage?undefined:languageCode(this.live?this.live.detectedLanguage:this.engine?.segment.language);
+  const key=selected+':'+(detected??'');if(this.languageSelectionKey===key)return;
+  this.languageSelectionKey=key;
+  let name=detected&&Array.from(input.options).find(option=>option.value===detected)?.textContent;
+  if(detected&&!name){try{name=new Intl.DisplayNames(['zh-CN'],{type:'language'}).of(detected);}catch{name=detected;}}
+  input.options[0].textContent=name?`${name} · 自动`:'自动识别原声';
+  input.value=selected;
  }
  private requestEnglish(wanted:boolean){
   if(this.englishWanted!==wanted)this.translationGeneration++;
@@ -427,6 +442,7 @@ export class Workspace {
   const pref=this.settingsForm;
   if(!this.settingsDirty&&!this.settingsSaving){this.initialTarget=e?.clip.settings.targetDefault??this.initialTarget;if(!desktopTraining)this.showCaptions=e?.clip.settings.showJapanese??this.showCaptions;if(pref.target.value!==String(this.initialTarget))pref.target.value=String(this.initialTarget);}
   pref.engine=e;pref.captions.setAttribute('aria-pressed',String(this.showCaptions));
+  this.syncSourceLanguage();
   if(pref.form.parentElement!==this.extras)this.extras.prepend(pref.form);
  }
  private queueSettings(immediate=false){
