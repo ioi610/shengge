@@ -146,3 +146,29 @@ test('desktop navigation resumes its tab lease and fences the replaced document'
  assert.ok(owner(root,c.id,replacement).generation>o.generation);
  assert.throws(()=>execute(root,req(root,'RENEW_SESSION',o,c.id),first),{code:'STALE_BINDING'});
 });
+
+test('skip now records mastery without fabricating repetition counts; old skips remain unchanged',()=>{
+ const {root,c}=setup(),o=owner(root,c.id);c.progress.a.count=2;c.progress.b.skipped=true;
+ const m=req(root,'UPDATE_PROGRESS',{...o,segmentId:'a',action:'skip'},c.id,c.revision);
+ const saved=execute(root,m,auth);assert.deepEqual(saved.progress.a,{count:2,target:20,reason:'early',skipped:false});assert.equal(saved.progress.b.skipped,true);
+ assert.deepEqual(execute(root,m,auth),saved);
+});
+test('finish first stage atomically completes the video record and opens cue without claiming source exhaustion',()=>{
+ const {root,c}=setup(),o=owner(root,c.id);for(const s of c.segments)s.source='turn';c.progress.a.count=2;c.progress.b.skipped=true;c.practiceIds=['a'];
+ const m=req(root,'START_QUESTIONS',{...o,completePractice:true,preserve:true},c.id,c.revision);
+ const saved=execute(root,m,auth);assert.equal(saved.mode,'cue');assert.equal(saved.firstStageCompleted,true);assert.equal(saved.sourceExhausted,undefined);assert.equal(saved.practiceIds,undefined);assert.equal(saved.questions.length,1);
+ assert.equal(saved.progress.a.count,2);assert.equal(saved.progress.b.count,0);assert.equal(saved.progress.b.skipped,false);assert.equal(videoPracticeComplete(saved),true);assert.deepEqual(execute(root,m,auth),saved);
+ execute(root,req(root,'UPDATE_PROGRESS',{...o,segmentId:'b',action:'reset'},c.id,c.revision),auth);assert.equal(c.firstStageCompleted,undefined);assert.equal(videoPracticeComplete(c),false);
+});
+test('finish first stage with fewer than two safe lines changes neither progress nor mode',()=>{
+ const {root,c}=setup(),o=owner(root,c.id);c.segments.pop();delete c.progress.b;const before=structuredClone(c);
+ assert.throws(()=>execute(root,req(root,'START_QUESTIONS',{...o,completePractice:true},c.id,c.revision),auth),{code:'BOUNDARY_UNSAFE'});assert.deepEqual(c,before);
+});
+test('finish first stage storage failure rolls back mastery and cue state together, then retries once',async()=>{
+ const {root,c}=setup();const name='stage-quota-'+uid();await seedV2(name,[c]);const repo=new Repository(name);
+ try{const acquired=await repo.request(req(root,'ACQUIRE_SESSION',{},c.id),auth);assert.ok(acquired.ok);const m=req(root,'START_QUESTIONS',{...acquired.data,completePractice:true},c.id,c.revision),put=IDBObjectStore.prototype.put;
+ try{IDBObjectStore.prototype.put=function(...args:any[]){if(this.name==='recordIndex')throw new DOMException('QA quota','QuotaExceededError');return put.apply(this,args as any);};assert.deepEqual(await repo.request(m,auth),{ok:false,error:'QUOTA_EXCEEDED'});}finally{IDBObjectStore.prototype.put=put;}
+ const before=await repo.request(req(root,'GET_RECORD',{},c.id),auth);assert.ok(before.ok);assert.deepEqual(before.data,c);
+ const saved=await repo.request(m,auth);assert.ok(saved.ok);assert.equal(saved.data.firstStageCompleted,true);assert.equal(saved.data.mode,'cue');assert.deepEqual(await repo.request(m,auth),saved);
+ }finally{await repo.close();}
+});

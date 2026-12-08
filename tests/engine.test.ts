@@ -310,3 +310,20 @@ test('a restored clip interrupts its first unknown native gap then permits a gen
   assert.equal(f.engine.progress.count,1);
  }finally{f.engine.dispose();}
 });
+
+test('skip credits mastery of only the current sentence and advances',async()=>{
+ const f=await setup();try{const c=f.root.clips[f.client.clip!.id];c.segments.push({id:'b',revision:1,startMs:300,endMs:400,source:'manual'});c.progress.b={count:0,target:20};c.settings.nextPolicy='manual';c.progress.a.count=2;f.client.clip=structuredClone(c);
+ await f.engine.progressAction('skip');await step(f.video,0,0);assert.equal(f.engine.current,1);assert.equal(f.engine.clip.progress.a.reason,'early');assert.equal(f.engine.clip.progress.a.count,2);assert.equal(f.engine.clip.progress.b.reason,undefined);assert.equal(f.engine.mode,'listen');
+ }finally{f.engine.dispose();}
+});
+test('finish first stage switches all sentences to cue and restores cue after reopening',async()=>{
+ const f=await setup();try{const c=f.root.clips[f.client.clip!.id];c.segments.push({id:'b',revision:1,startMs:300,endMs:400,source:'turn'});c.progress.b={count:0,target:20};f.client.clip=structuredClone(c);
+ await f.engine.start();await step(f.video,30,30);await f.engine.beginQuestions(true);assert.equal(f.engine.mode,'cue');assert.equal(f.engine.clip.firstStageCompleted,true);assert.equal(f.video.paused,true);assert.equal(f.engine.clip.progress.a.count,0);assert.equal(f.engine.clip.progress.b.reason,'early');
+ f.engine.dispose(false);const restored=new Engine(f.engine.adapter,f.client);try{await restored.attach();assert.equal(restored.mode,'cue');await restored.prompt();await step(f.video);assert.equal(restored.state,'WAIT_ANSWER');assert.equal(restored.question.revealed,false);}finally{restored.dispose();}
+ }finally{f.engine.dispose();}
+});
+test('failed first stage completion stays in practice until retry succeeds',async()=>{
+ const f=await setup();try{const c=f.root.clips[f.client.clip!.id];c.segments.push({id:'b',revision:1,startMs:300,endMs:400,source:'turn'});c.progress.b={count:0,target:20};f.client.clip=structuredClone(c);f.failOn('START_QUESTIONS');f.setFail(true);
+ await f.engine.beginQuestions(true);assert.equal(f.engine.mode,'listen');assert.equal(f.engine.clip.firstStageCompleted,undefined);assert.equal(f.engine.clip.progress.a.reason,undefined);f.setFail(false);await f.engine.retry();assert.equal(f.engine.mode,'cue');assert.equal(f.engine.clip.firstStageCompleted,true);
+ }finally{f.engine.dispose();}
+});

@@ -99,7 +99,7 @@ export function execute(root:Root,m:Request,auth:Authority,now=Date.now(),demo=f
    const appended=(p.segments as Segment[]).sort((a,b)=>a.startMs-b.startMs),prior=clip!.segments.at(-1)!;
    if(appended.some(s=>s.source!=='turn'||s.startMs<prior.endMs||s.revision!==1))throw new AppError('INVALID_INTERVAL');
    const combined=[...clip!.segments,...appended];validateSegments(combined,clip!.durationMs);
-   delete clip!.sourceExhausted;clip!.segments=combined;for(const s of appended)clip!.progress[s.id]={count:0,target:clip!.settings.targetDefault};bump();break;
+   delete clip!.sourceExhausted;delete clip!.firstStageCompleted;clip!.segments=combined;for(const s of appended)clip!.progress[s.id]={count:0,target:clip!.settings.targetDefault};bump();break;
   }
   case 'SAVE_TRANSCRIPT':{
    checkOwner();const s=clip!.segments.find(s=>s.id===p.segmentId);
@@ -143,7 +143,16 @@ export function execute(root:Root,m:Request,auth:Authority,now=Date.now(),demo=f
    if(p.settings){validateSettings(p.settings);const targetChanged=clip!.settings.targetDefault!==p.settings.targetDefault;clip!.settings=p.settings;if(targetChanged)for(const progress of Object.values(clip!.progress)){progress.target=p.settings.targetDefault;if(progress.count>=progress.target){progress.reason='target';progress.skipped=false;}else if(progress.reason==='target')delete progress.reason;}}
    bump();break;
   }
-  case 'START_QUESTIONS':checkOwner();checkRevision();clip!.questions=questionsFor(clip!).map(q=>p.preserve?clip!.questions.find(old=>old.cueId===q.cueId&&old.targetId===q.targetId)??q:q);clip!.mode='cue';bump();break;
+  case 'START_QUESTIONS':{
+   checkOwner();checkRevision();
+   // Validate question boundaries before changing any progress; persist as one transaction.
+   const questions=questionsFor(clip!).map(q=>p.preserve?clip!.questions.find(old=>old.cueId===q.cueId&&old.targetId===q.targetId)??q:q);
+   if(p.completePractice===true){
+    for(const progress of Object.values(clip!.progress)){if(!complete(progress))progress.reason='early';progress.skipped=false;}
+    clip!.firstStageCompleted=true;delete clip!.practiceIds;
+   }
+   clip!.questions=questions;clip!.mode='cue';bump();break;
+  }
   case 'REVEAL_ANSWER':case 'RATE_ANSWER':{
    checkOwner();checkRevision();const q=clip!.questions.find(q=>q.id===p.questionId);if(!q)throw new AppError('INVALID_REQUEST');if(m.type==='REVEAL_ANSWER'){q.revealed=true;}else{if(!['can','stuck','skip'].includes(p.rating)||p.rating!=='skip'&&!q.revealed)throw new AppError('INVALID_REQUEST');q.rating=p.rating;if(clip!.questions.every(item=>item.rating))clip!.mode='done';}bump();break;
   }
@@ -151,15 +160,14 @@ export function execute(root:Root,m:Request,auth:Authority,now=Date.now(),demo=f
    checkOwner();checkRevision();const hard=new Set(clip!.questions.filter(q=>q.rating==='stuck').map(q=>q.targetId));
    const targets=clip!.segments.filter(s=>hard.has(s.id));if(!targets.length)throw new AppError('INVALID_REQUEST');
    for(const s of targets){const progress=clip!.progress[s.id];progress.count=0;delete progress.reason;progress.skipped=false;}
-   clip!.practiceIds=targets.map(s=>s.id);clip!.current=clip!.segments.findIndex(s=>s.id===targets[0].id);clip!.mode='listen';bump();break;
+   delete clip!.firstStageCompleted;clip!.practiceIds=targets.map(s=>s.id);clip!.current=clip!.segments.findIndex(s=>s.id===targets[0].id);clip!.mode='listen';bump();break;
   }
-  case 'RESTART_SESSION':{checkOwner();checkRevision();(clip!.history??=[]).push({endedAt:new Date(now).toISOString(),progress:structuredClone(clip!.progress),questions:structuredClone(clip!.questions)});for(const p of Object.values(clip!.progress)){p.count=0;p.target=clip!.settings.targetDefault;delete p.reason;delete p.skipped;}clip!.questions=[];clip!.current=0;clip!.mode='listen';delete clip!.practiceIds;bump();break;}
+  case 'RESTART_SESSION':{checkOwner();checkRevision();(clip!.history??=[]).push({endedAt:new Date(now).toISOString(),progress:structuredClone(clip!.progress),questions:structuredClone(clip!.questions)});for(const p of Object.values(clip!.progress)){p.count=0;p.target=clip!.settings.targetDefault;delete p.reason;delete p.skipped;}delete clip!.firstStageCompleted;clip!.questions=[];clip!.current=0;clip!.mode='listen';delete clip!.practiceIds;bump();break;}
   case 'UPDATE_PROGRESS':{
    checkOwner();checkRevision();const progress=clip!.progress[p.segmentId];if(!progress)throw new AppError('INVALID_REQUEST');
-   if(p.action==='early'){progress.reason='early';progress.skipped=false;}
-   else if(p.action==='skip'){progress.skipped=true;delete progress.reason;}
-   else if(p.action==='extra'){progress.target=Math.min(100,progress.target+5);if(progress.count<progress.target)delete progress.reason;progress.skipped=false;}
-   else if(p.action==='reset'){progress.count=0;delete progress.reason;progress.skipped=false;}
+   if(p.action==='early'||p.action==='skip'){progress.reason='early';progress.skipped=false;}
+   else if(p.action==='extra'){delete clip!.firstStageCompleted;progress.target=Math.min(100,progress.target+5);if(progress.count<progress.target)delete progress.reason;progress.skipped=false;}
+   else if(p.action==='reset'){delete clip!.firstStageCompleted;progress.count=0;delete progress.reason;progress.skipped=false;}
    else throw new AppError('INVALID_REQUEST');bump();break;
   }
   case 'DELETE_RECORD':{

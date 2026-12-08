@@ -2,7 +2,7 @@ import {Clip,Mode,State,complete,safeCue} from '../core/domain';
 export function afterPractice(clip:Clip,mode:Mode,state:State,searchMore:boolean,restricted=false):'discover'|'cue'|undefined {
  if(state!=='PRACTICE_DONE'||!['listen','shadow'].includes(mode)||restricted||clip.settings.nextPolicy!=='auto')return;
  if(!clip.segments.every(s=>complete(clip.progress[s.id])||clip.progress[s.id].skipped))return;
- if(searchMore)return 'discover';
+ if(searchMore&&!clip.firstStageCompleted)return 'discover';
  return safeCue(clip.segments)?'cue':undefined;
 }
 /** Stop a real-site prompt before the target's first sound, even for adjoining cues. */

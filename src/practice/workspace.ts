@@ -300,7 +300,7 @@ export class Workspace {
   }
   await chrome.storage.local.remove(key);
  }
- private async toStage(s:Workspace['stage']){if(this.engine?.saving)return;if(!this.engine)return;this.liveAbort?.abort();this.engine.pause();if(s==='cue'){await this.engine.beginQuestions();if(desktopTraining)await this.restoreDesktopAnswers(this.engine);}else if(this.engine.mode==='cue'||this.engine.mode==='done'||this.engine.practiceIds)await this.engine.changeMode('shadow',true);if(this.engine.saving)return;this.searchDone=false;this.stage=s;this.render();if(s==='cue'&&this.engine.mode==='cue')await this.engine.prompt();}
+ private async toStage(s:Workspace['stage'],completePractice=false){if(this.engine?.saving)return;if(!this.engine)return;this.liveAbort?.abort();this.engine.pause();if(s==='cue'){await this.engine.beginQuestions(completePractice);if(desktopTraining)await this.restoreDesktopAnswers(this.engine);}else if(this.engine.mode==='cue'||this.engine.mode==='done'||this.engine.practiceIds)await this.engine.changeMode('shadow',true);if(this.engine.saving)return;this.searchDone=false;this.stage=s;this.render();if(s==='cue'&&this.engine.mode==='cue')await this.engine.prompt();}
  private engineChanged=()=>{this.renderControls();this.scheduleFlow();if(this.settingsReady)queueMicrotask(()=>void this.saveCompactSettings());};
  private scheduleFlow(){
   if(this.retryLive||this.flowQueued||this.transitioning||this.disposed||this.discovering||this.actionBusy||this.pendingClipSave||this.error||this.engine?.error)return;
@@ -427,7 +427,7 @@ export class Workspace {
     compactButton('next','下一句',()=>e.current===e.clip.segments.length-1&&this.continuous?void this.beginLive(false):void this.act(()=>e.select(e.current+1)),{disabled:busy||e.current===e.clip.segments.length-1&&(!this.continuous||this.nextPosition>=this.adapter.duration-100)}),
     compactButton('replay','重播本句',()=>void this.act(()=>e.start()),{disabled:busy||complete(p)})),
    h('span',{class:'counter','aria-label':`第 ${e.current+1} 句，共 ${e.clip.segments.length} 句`},`${e.current+1} / ${e.clip.segments.length}`),this.time));
-  this.renderSettings();this.extras.append(h('div',{class:'compact-actions',role:'group','aria-label':'本句操作'},...([['complete','提前完成','early'],['extra','加练5遍','extra'],['skip','跳过本句','skip'],['reset','重新练本句','reset']]as const).map(([icon,label,action])=>compactButton(icon,label,()=>void this.act(async()=>{if(action==='reset'&&!await confirmAction('将本句次数清零？','重新练习',this.lifecycle.signal))return;await e.progressAction(action);}),{disabled:busy}))));
+  this.renderSettings();this.extras.append(h('div',{class:'compact-actions',role:'group','aria-label':'练习操作'},...([['complete','完成第一阶段，进入接话','finish-stage'],['extra','加练5遍','extra'],['skip','跳过本句（已掌握）','skip'],['reset','重新练本句','reset']]as const).map(([icon,label,action])=>compactButton(icon,label,()=>void this.act(async()=>{if(action==='finish-stage'){if(!this.adapter.cueSafe||!safeCue(e.clip.segments))throw Error('接话至少需要两句互不重叠的对白，请继续识别后再完成第一阶段。');await this.toStage('cue',true);return;}if(action==='reset'&&!await confirmAction('将本句次数清零？','重新练习',this.lifecycle.signal))return;await e.progressAction(action);}),{disabled:busy}))));
  }
  private renderSettings(){
   const e=this.engine;

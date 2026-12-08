@@ -6,7 +6,7 @@ export type Settings = {targetDefault:number;rate:number;listenGapMs:number;shad
 export type Segment = {id:string;revision:number;startMs:number;endMs:number;text?:string;englishText?:string;chineseText?:string;confidence?:number;language?:string;source:'manual'|'demo'|'platform'|'asr'|'vad'|'turn';onsetVerified?:boolean;onsetVersion?:number;previousStartMs?:number;overlapConfirmed?:boolean};
 export type Progress = {count:number;target:number;reason?:'target'|'early';skipped?:boolean};
 export type Question = {id:string;cueId:string;targetId:string;revealed:boolean;rating?:'can'|'stuck'|'skip'};
-export type Clip = {id:string;videoKey:string;url:string;title:string;name:string;durationMs:number;sourceExhausted?:boolean;subtitleFingerprint?:string;segments:Segment[];progress:Record<string,Progress>;settings:Settings;questions:Question[];current:number;mode:Mode;practiceIds?:string[];history?:{endedAt:string;progress:Record<string,Progress>;questions:Question[]}[];revision:number;createdAt:string;updatedAt:string};
+export type Clip = {id:string;videoKey:string;url:string;title:string;name:string;durationMs:number;sourceExhausted?:boolean;firstStageCompleted?:boolean;subtitleFingerprint?:string;segments:Segment[];progress:Record<string,Progress>;settings:Settings;questions:Question[];current:number;mode:Mode;practiceIds?:string[];history?:{endedAt:string;progress:Record<string,Progress>;questions:Question[]}[];revision:number;createdAt:string;updatedAt:string};
 export class AppError extends Error { constructor(public code:string,message:string=code){super(message);} }
 export const uid=()=>crypto.randomUUID();
 export const defaults=():Settings=>({targetDefault:20,rate:1,listenGapMs:1000,shadowGap:{type:'auto'},nextPolicy:'auto',showJapanese:true});
@@ -23,7 +23,7 @@ export const clipComplete=(c:Clip)=>c.segments.every(s=>complete(c.progress[s.id
 export function videoPracticeComplete(c:Clip){
  const streaming=c.segments.every(s=>s.source==='turn'||s.source==='vad');
  const last=c.segments.at(-1);
- return clipComplete(c)&&(!streaming||c.sourceExhausted===true||!!last&&last.endMs>=c.durationMs-100);
+ return clipComplete(c)&&(c.firstStageCompleted===true||!streaming||c.sourceExhausted===true||!!last&&last.endMs>=c.durationMs-100);
 }
 
 export function results(c:Clip){const rated=c.questions.filter(q=>q.revealed&&(q.rating==='can'||q.rating==='stuck'));const can=rated.filter(q=>q.rating==='can').length;return {completed:c.segments.filter(s=>complete(c.progress[s.id])).length,can,rated:rated.length,total:c.questions.length,stuck:rated.filter(q=>q.rating==='stuck').length,skipped:c.questions.filter(q=>q.rating==='skip').length,percent:rated.length?Math.round(can/rated.length*100):null};}

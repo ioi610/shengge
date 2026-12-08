@@ -120,7 +120,7 @@ async function accessibility(inShadow=false){
  assert(root.querySelector('.compact-preferences')&&root.querySelector('.compact-actions'),'compact controls missing');
  await click(named('加练5遍'));await wait(()=>!named('加练5遍').disabled);assert(focused().getAttribute('aria-label')==='加练5遍','icon action lost focus');
  await click(named('下一句'));await wait(()=>client!.clip!.current===1);await click(named('上一句'));await wait(()=>client!.clip!.current===0);
- for(let i=0;i<5;i++){await click(named('提前完成'));await wait(()=>i===4?client!.clip!.mode==='cue':client!.clip!.current===i+1);}
+ for(let i=0;i<5;i++){await click(named('跳过本句（已掌握）'));await wait(()=>i===4?client!.clip!.mode==='cue':client!.clip!.current===i+1);}
  await wait(()=>Boolean(named('听原声核对'))&&!named('听原声核对').disabled);
  assert(live.textContent?.includes('等待手动核对，答案未揭示'),'waiting for answer not announced');
  const publicText=[live.textContent,root.querySelector('.controls-area')?.textContent].join(' ');

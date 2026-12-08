@@ -195,10 +195,10 @@ export class Engine extends EventTarget {
   await this.persist('SAVE_CHECKPOINT',{settings,...(mode?{mode}:{})},async()=>{if(mode)this.mode=mode;this.adapter.setRate(settings.rate);this.pauseFrom='READY';this.set('READY');if(resumePlayback)await this.start();});
  }
  async progressAction(action:string){if(this.pending)return;this.pause();await this.persist('UPDATE_PROGRESS',{segmentId:this.segment.id,action},()=>{this.set('READY');if(action==='early'||action==='skip')void this.advance();});}
- async beginQuestions(){
+ async beginQuestions(completePractice=false){
   if(this.pending||this.disposed)return;this.continuation=undefined;if(!this.adapter.cueSafe)throw new AppError('BOUNDARY_UNSAFE');this.pause();this.adapter.setCueHidden?.(true);
-  await this.persist('START_QUESTIONS',{preserve:!(this.clip.questions.length===this.clip.segments.length-1&&this.clip.questions.every(q=>q.rating))},()=>{
-   this.mode='cue';this.purpose='prompt';this.questionIndex=Math.max(0,this.clip.questions.findIndex(q=>!q.rating));this.set('READY');
+  await this.persist('START_QUESTIONS',{completePractice,preserve:!(this.clip.questions.length===this.clip.segments.length-1&&this.clip.questions.every(q=>q.rating))},()=>{
+   this.practiceIds=this.clip.practiceIds?new Set(this.clip.practiceIds):undefined;this.mode='cue';this.purpose='prompt';this.questionIndex=Math.max(0,this.clip.questions.findIndex(q=>!q.rating));this.set('READY');
   });
  }
  async prompt(){if(!this.adapter.cueSafe)throw new AppError('BOUNDARY_UNSAFE');this.continuation=undefined;const q=this.question;if(!q)return;const s=this.clip.segments.find(s=>s.id===q.cueId)!;const target=this.clip.segments.find(s=>s.id===q.targetId)!;await this.playRange(s.startMs,promptEnd(s.startMs,s.endMs,target.startMs,this.adapter.formal),'prompt');}
