@@ -12,7 +12,7 @@ export class SubtitleOverlay {
  readonly host=h('div',{'data-shengge-subtitles':''});
  private box=h('div',{class:'subtitle',tabindex:0,role:'group','aria-label':'对白字幕，拖动或使用方向键移动',title:'拖动字幕调整位置',dir:'auto',hidden:true});
  private hint=h('div',{class:'hint',hidden:true});
- private original=h('div',{class:'original'});private translation=h('div',{class:'translation',lang:'en',hidden:true});
+ private original=h('div',{class:'original'});private translation=h('div',{class:'translation',lang:'zh',hidden:true});
  private position={...initial};private abort=new AbortController();private resize:ResizeObserver;private dockChanges?:MutationObserver;private parent:HTMLElement;private priorPosition:string;private changedPosition=false;private dragging?:{id:number;dx:number;dy:number};
  constructor(private video:HTMLVideoElement){
   this.box.append(this.original,this.translation,this.hint);
@@ -35,7 +35,7 @@ export class SubtitleOverlay {
   const dock=this.parent.querySelector<HTMLElement>('#shengge-panel');if(dock){this.resize.observe(dock);this.dockChanges=new MutationObserver(()=>this.layout());this.dockChanges.observe(dock,{attributes:true,attributeFilter:['style']});}
   document.addEventListener('fullscreenchange',()=>this.layout(),options);
  }
- setText(value:string,english='',hint=''){if(this.original.textContent===value&&this.translation.textContent===english&&this.hint.textContent===hint)return;this.hint.textContent=hint;this.hint.hidden=!hint||!!value;this.original.textContent=value;this.translation.textContent=value?english:'';this.translation.hidden=!value||!english;this.box.hidden=!value&&!hint;this.host.toggleAttribute('data-caption-visible',!!value);this.layout();}
+ setText(value:string,chinese='',hint=''){if(this.original.textContent===value&&this.translation.textContent===chinese&&this.hint.textContent===hint)return;this.hint.textContent=hint;this.hint.hidden=!hint||!!value;this.original.textContent=value;this.translation.textContent=value?chinese:'';this.translation.hidden=!value||!chinese;this.box.hidden=!value&&!hint;this.host.toggleAttribute('data-caption-visible',!!value);this.layout();}
  private layout(commit=false){const r=this.video.getBoundingClientRect(),p=this.host.getBoundingClientRect();if(!r.width||!r.height)return;this.box.style.maxWidth=Math.max(1,r.width-16)+'px';this.box.style.maxHeight=Math.max(1,r.height-16)+'px';this.box.style.fontSize=Math.max(14,Math.min(32,r.width*.029))+'px';const box=this.box.getBoundingClientRect();const point=captionPoint(this.position,r.width,r.height,box.width,box.height);const dock=this.parent.querySelector<HTMLElement>('#shengge-panel')?.getBoundingClientRect();if(dock&&dock.top>r.top&&dock.top<r.bottom&&dock.width>0){point.y=Math.min(point.y,Math.max(box.height/2+8,dock.top-r.y-box.height/2-14));}this.box.style.left=r.x-p.x+point.x+'px';this.box.style.top=r.y-p.y+point.y+'px';if(commit)this.position={x:point.x/r.width,y:point.y/r.height};}
  private save(){try{localStorage.setItem(key,JSON.stringify(this.position));}catch{}}
  dispose(){this.abort.abort();this.resize.disconnect();this.dockChanges?.disconnect();this.host.remove();if(this.changedPosition&&this.parent.style.position==='relative')this.parent.style.position=this.priorPosition;}

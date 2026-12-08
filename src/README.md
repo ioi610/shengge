@@ -11,7 +11,7 @@
 | [playback](playback/README.md) | 视频适配、音量、全屏和原站播放器控制 | `player.ts`、`player-view.ts` |
 | [practice](practice/README.md) | 复读、跟读、接话与页面编排 | `engine.ts`、`workspace.ts` |
 | [records](records/README.md) | 本地记录、事务、会话所有权、记录选择 | `storage.ts`、`client.ts` |
-| [translation](translation/README.md) | 英文译文、语境和读音修正 | `english-translation.ts` |
+| [translation](translation/README.md) | 中文译文、语境和读音修正 | `chinese-translation.ts` |
 | [ui](ui/README.md) | DOM 组件、主题和共享样式 | `dom.ts`、`style.css` |
 
 共享源码不反向导入 `desktop/` 或 `ios/`。平台入口负责装配共享模块。模块间保留显式文件导入，不用聚合导出把模型运行时意外带入首页包。`recognition` 和 `captions` 存在协作依赖；这次整理没有把它们伪装成完全独立的层。

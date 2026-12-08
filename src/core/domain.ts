@@ -3,7 +3,7 @@ export type State = 'READY'|'SEEKING'|'PLAYING'|'COMMITTING'|'GAP'|'PAUSED'|'INT
 // showJapanese is the legacy persisted name for the language-neutral subtitle toggle.
 // Keep it compatible with existing records; the UI calls it “显示字幕”.
 export type Settings = {targetDefault:number;rate:number;listenGapMs:number;shadowGap:{type:'auto'|'fixed'|'manual';ms?:number};nextPolicy:'auto'|'manual';showJapanese:boolean};
-export type Segment = {id:string;revision:number;startMs:number;endMs:number;text?:string;englishText?:string;confidence?:number;language?:string;source:'manual'|'demo'|'platform'|'asr'|'vad'|'turn';onsetVerified?:boolean;onsetVersion?:number;previousStartMs?:number;overlapConfirmed?:boolean};
+export type Segment = {id:string;revision:number;startMs:number;endMs:number;text?:string;englishText?:string;chineseText?:string;confidence?:number;language?:string;source:'manual'|'demo'|'platform'|'asr'|'vad'|'turn';onsetVerified?:boolean;onsetVersion?:number;previousStartMs?:number;overlapConfirmed?:boolean};
 export type Progress = {count:number;target:number;reason?:'target'|'early';skipped?:boolean};
 export type Question = {id:string;cueId:string;targetId:string;revealed:boolean;rating?:'can'|'stuck'|'skip'};
 export type Clip = {id:string;videoKey:string;url:string;title:string;name:string;durationMs:number;sourceExhausted?:boolean;subtitleFingerprint?:string;segments:Segment[];progress:Record<string,Progress>;settings:Settings;questions:Question[];current:number;mode:Mode;practiceIds?:string[];history?:{endedAt:string;progress:Record<string,Progress>;questions:Question[]}[];revision:number;createdAt:string;updatedAt:string};

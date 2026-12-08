@@ -5,21 +5,21 @@ import {fresh,execute,Authority,Repository,Request} from '../src/records/storage
 const auth:Authority={binding:'tab:qa',controller:true,videoKey:'youtube:abcdefghijk'};
 function setup(){const root=fresh(),clip=createClip({videoKey:auth.videoKey!,url:'https://www.youtube.com/watch?v=abcdefghijk',title:'QA',durationMs:10000,segments:[{id:'a',revision:1,startMs:100,endMs:2000,source:'turn',onsetVerified:true,onsetVersion:3}]});root.clips[clip.id]=clip;const client=new Client(async m=>{try{return {ok:true,dataEpoch:1,data:execute(root,m,auth)};}catch(e){return {ok:false,error:(e as any).code};}});client.clip=structuredClone(clip);return {root,clip,client};}
 const caption={text:'Hello there.',confidence:.9,language:'en'};
-test('onset review that restores a word invalidates its old English and fences late writes',async()=>{
+test('onset review that restores a word invalidates its old Chinese and fences late writes',async()=>{
  const {root,clip,client}=setup();await client.acquire();
  try{
   await client.saveCaption(clip.id,'a',{text:'サリー',language:'ja',confidence:.92});
   await client.saveTranslation(clip.id,'a','サリー','Sally.');
-  const late=client.envelope('SAVE_TRANSLATION',{segmentId:'a',segmentRevision:1,sourceText:'サリー',englishText:'Sally.'});
+  const late=client.envelope('SAVE_TRANSLATION',{segmentId:'a',segmentRevision:1,sourceText:'サリー',chineseText:'Sally.'});
   const revised=await client.call('REFINE_START',{segmentId:'a',segmentRevision:1,startMs:0,onsetVersion:3,text:'アクセサリー',language:'ja'});
   assert.equal(revised.segments[0].text,'アクセサリー');
-  assert.equal(revised.segments[0].englishText,undefined);
+  assert.equal(revised.segments[0].chineseText,undefined);
   await assert.rejects(client.send(late));
   await client.saveTranslation(clip.id,'a','アクセサリー','Accessory.');
   const same=await client.call('REFINE_START',{segmentId:'a',segmentRevision:2,startMs:10,onsetVersion:3,text:'アクセサリー',language:'ja'});
-  assert.equal(same.segments[0].englishText,'Accessory.');
+  assert.equal(same.segments[0].chineseText,'Accessory.');
   await client.call('REFINE_START',{segmentId:'a',segmentRevision:3,startMs:15,onsetVersion:3,language:'en'});
-  assert.equal(root.clips[clip.id].segments[0].englishText,undefined);
+  assert.equal(root.clips[clip.id].segments[0].chineseText,undefined);
  }finally{await client.release();}
 });
 test('background caption commutes with an already prepared completion without resetting counts',async()=>{
@@ -58,10 +58,22 @@ test('incremental continuation passes 500 sentences without resending or changin
  client.clip=await client.send(request);assert.equal(client.clip?.segments.length,501);assert.equal(client.clip?.progress['0'].count,2);assert.equal(client.clip?.progress.new.count,0);assert.equal(root.clips[clip.id].segments[0].revision,1);await client.release();
 });
 
-test('English translation is separate metadata and survives a stale checkpoint without replacing original or counts',async()=>{
+test('Chinese translation is separate metadata and survives a stale checkpoint without replacing original or counts',async()=>{
  const {root,clip,client}=setup();await client.acquire();const original={text:'これは日本語です。',confidence:.95,language:'ja'};await client.saveCaption(clip.id,'a',original);
  const checkpoint=client.envelope('SAVE_CHECKPOINT',{});client.clip=await client.send(checkpoint);const completion=client.envelope('COMMIT_COMPLETION',{attemptId:'bilingual',segmentId:'a',segmentRevision:1});
- await client.saveTranslation(clip.id,'a',original.text,'This is Japanese.');const replay=await client.send(checkpoint);assert.equal(replay.segments[0].englishText,'This is Japanese.');
- client.clip=await client.send(completion);assert.equal(client.clip?.segments[0].text,original.text);assert.equal(client.clip?.segments[0].englishText,'This is Japanese.');assert.equal(client.clip?.progress.a.count,1);
- await assert.rejects(client.call('SAVE_TRANSLATION',{segmentId:'a',segmentRevision:1,sourceText:'wrong original',englishText:'bad'}));assert.equal(root.clips[clip.id].segments[0].text,original.text);await client.release();
+ await client.saveTranslation(clip.id,'a',original.text,'This is Japanese.');const replay=await client.send(checkpoint);assert.equal(replay.segments[0].chineseText,'This is Japanese.');
+ client.clip=await client.send(completion);assert.equal(client.clip?.segments[0].text,original.text);assert.equal(client.clip?.segments[0].chineseText,'This is Japanese.');assert.equal(client.clip?.progress.a.count,1);
+ await assert.rejects(client.call('SAVE_TRANSLATION',{segmentId:'a',segmentRevision:1,sourceText:'wrong original',chineseText:'bad'}));assert.equal(root.clips[clip.id].segments[0].text,original.text);await client.release();
+});
+
+test('old English and new Chinese metadata coexist without changing video progress',async()=>{
+ const {root,clip,client}=setup();await client.acquire();
+ try{
+  await client.saveCaption(clip.id,'a',caption);
+  await client.call('SAVE_TRANSLATION',{segmentId:'a',segmentRevision:1,sourceText:caption.text,englishText:'Legacy English'});
+  await client.saveTranslation(clip.id,'a',caption.text,'你好。');
+  const row=root.clips[clip.id].segments[0];assert.equal(row.chineseText,'你好。');assert.equal(row.englishText,'Legacy English');assert.equal(clip.progress.a.count,0);
+  await client.call('REFINE_START',{segmentId:'a',segmentRevision:1,startMs:0,onsetVersion:3,text:'Hello again.',language:'en'});
+  assert.equal(row.chineseText,undefined);assert.equal(row.englishText,undefined);
+ }finally{await client.release();}
 });

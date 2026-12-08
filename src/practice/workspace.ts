@@ -1,7 +1,7 @@
 import {PlaybackSubtitleTimeline} from '../captions/playback-subtitle-timeline';
 import {LivePlaybackCaptions} from '../captions/live-playback-captions';
 import {desktopTraining} from '../core/config';
-import {EnglishTranslation} from '../translation/english-translation';
+import {ChineseTranslation} from '../translation/chinese-translation';
 import {SessionTranslations} from '../translation/session-translations';
 import {languageCode} from '../captions/source-language';
 import {NativeControls} from '../playback/native-controls';
@@ -26,12 +26,12 @@ import {AudioSourceUnavailable} from '../playback/page-audio';
 import {capturePreparedAudio} from '../recognition/prepared-capture';
 export type WorkspaceOptions={savedClips?:Clip[];printedHistory?:Segment[];targetDefault?:number;external?:boolean;demo?:boolean;onRecords:()=>void;onExit:()=>void;onReconnect?:()=>void;asrTransport?:AsrTransport;turnAnalyzer?:TurnAnalyzer;media?:{title:string;url:string};preAnalyze?:boolean;audioLoader?:typeof loadPageAudio;};
 export class Workspace {
- private sourceLanguage?:string;private english=new EnglishTranslation();private translationBusy=false;private translationProgress='准备英文译文…';private translationGeneration=0;private translations?:SessionTranslations;private languageInput?:HTMLSelectElement;private englishButton?:HTMLButtonElement;
- private englishWanted=false;
+ private sourceLanguage?:string;private chinese=new ChineseTranslation();private translationBusy=false;private translationProgress='准备中文译文…';private translationGeneration=0;private translations?:SessionTranslations;private languageInput?:HTMLSelectElement;private chineseButton?:HTMLButtonElement;
+ private chineseWanted=false;
  private languageSelectionKey?:string;
- private checkedEnglishLanguage?:string;
+ private checkedChineseLanguage?:string;
  private previewKey='';
- private previewEnglish='';
+ private previewChinese='';
  private previewTask?:string;
  private originalPlaybackBusy=false;
  private playbackTimeline=new PlaybackSubtitleTimeline();
@@ -49,7 +49,7 @@ export class Workspace {
  private retryLive?:()=>Promise<void>;private live?:LiveSpeech;private liveAbort?:AbortController;private discovering=false;private livePhase:SearchPhase='listening';private searchDone=false;private continuous=false;private nextPosition=0;private pendingAutoplay=false;private appendSave=false;private initialMode:Mode='shadow';private initialTarget=20;
  readonly root=h('div',{class:'sg workspace'});private controls=h('div',{class:'controls-area'});private notices=h('div');private noticeKey='';private announcement=h('div',{class:'sr-only','data-workspace-announcement':'',role:'status','aria-live':'polite','aria-atomic':'true'});private subtitles:SubtitleOverlay;private time=h('span',{class:'time'});private seekbar=h('progress',{class:'play-progress',max:1,value:0,'aria-label':'当前播放进度'});private extras=h('div');private engine?:Engine;private stage:'practice'|'cue'|'result'='practice';private settingsForm?:{engine?:Engine;form:HTMLDivElement;target:HTMLInputElement;captions:HTMLButtonElement};private settingsTimer?:ReturnType<typeof setTimeout>;private settingsDirty=false;private settingsReady=false;private settingsSaving=false;private settingsRevision=0;private showCaptions=true;private captionFrame=0;private disposed=false;private actionBusy=false;private lifecycle=new AbortController();private error='';private pendingClipSave?:Request;private onMetadata:()=>void;
  constructor(readonly adapter:VideoAdapter,readonly client:Client,private options:WorkspaceOptions){
-  try{this.englishWanted=localStorage.getItem('shengge.englishSubtitles')==='on';}catch{}
+  try{this.chineseWanted=(localStorage.getItem('shengge.chineseSubtitles')??localStorage.getItem('shengge.englishSubtitles'))==='on';}catch{}
   if(desktopTraining)for(const clip of options.savedClips??[]){
    if(clip.videoKey!==adapter.videoKey||Math.abs(clip.durationMs-adapter.duration)>200)continue;
    for(const s of clip.segments)if(s.text)this.playbackTimeline.add({start:s.startMs/1000,end:s.endMs/1000,text:s.text},false);
@@ -75,17 +75,11 @@ export class Workspace {
   while(lo<hi){const mid=(lo+hi)>>>1;if(lines[mid].startMs<=ms)lo=mid+1;else hi=mid;}
   const line=lines[lo-1];return line&&ms<line.endMs?line:undefined;
  }
+ private currentTranslationLanguage(){return this.sourceLanguage??this.live?.detectedLanguage??this.playbackReader?.detectedLanguage??languageCode(this.engine?.segment.language)??languageCode(this.playbackCaption()?.language);}
  private updateSubtitle(){
   this.syncSourceLanguage();
   const e=this.engine,visible=e&&!this.discovering&&this.showCaptions&&['listen','shadow'].includes(e.mode);const s=e?.segment;
   const preview=this.showCaptions && this.discovering ? this.live?.preview : undefined;
-  const key=preview && this.english.enabled ? JSON.stringify([preview.text,preview.reference]) : '';
-  if(this.previewKey!==key){
-   this.previewKey=key;this.previewEnglish='';
-   if(preview && key){this.previewTask=key;void this.english.translate(preview.text,preview.language,preview.reference).then(value=>{
-    if(!this.disposed && this.previewKey===key)this.previewEnglish=value??'';
-   }).catch(()=>{}).finally(()=>{if(this.previewTask===key)this.previewTask=undefined;});}
-  }
   const ordinary=desktopTraining&&!e&&!this.discovering;
   const line=visible?s:desktopTraining&&this.showCaptions&&!this.discovering?(ordinary?this.playbackCaption():e?.answerCaption):undefined;
   const video=this.adapter.video;
@@ -107,36 +101,44 @@ export class Workspace {
   const hint=listen&&!caption&&!this.playbackReader?.hasLines
    ? video.paused?'播放后自动识别字幕':this.lastCaptionStatus??'正在准备自动字幕…'
    : '';
-  this.subtitles.setText(caption,preview?this.previewEnglish:ordinary||this.english.enabled?line?.englishText??'':'',hint);
-  const code=this.sourceLanguage??this.live?.detectedLanguage??languageCode(s?.language);
-  if(this.english.enabled && code && this.english.activeLanguage!==code){this.english.disable();this.checkedEnglishLanguage=undefined;this.translationGeneration++;}
-  if(this.englishWanted && code && code!=='en' && !this.translationBusy && !this.english.enabled && this.checkedEnglishLanguage!==code){
-   this.checkedEnglishLanguage=code;
-   void this.english.canResume(code).then(available=>{
-    if(available && !this.disposed && this.englishWanted && this.checkedEnglishLanguage===code && !this.translationBusy && !this.english.enabled)void this.enableEnglish(code);
+  const code=this.currentTranslationLanguage();
+  const transientText=preview?.text||(ordinary&&!line?.chineseText?caption:'');
+  const key=this.chineseWanted&&this.chinese.enabled&&transientText?JSON.stringify([this.translationGeneration,code,transientText]):'';
+  if(this.previewKey!==key){
+   this.previewKey=key;this.previewChinese='';
+   if(key){this.previewTask=key;void this.chinese.translate(transientText,preview?.language??code).then(value=>{
+    if(!this.disposed&&this.previewKey===key)this.previewChinese=value??'';
+   }).catch(()=>{}).finally(()=>{if(this.previewTask===key)this.previewTask=undefined;});}
+  }
+  this.subtitles.setText(caption,this.chineseWanted?(preview||ordinary&&!line?.chineseText?this.previewChinese:line?.chineseText??''):'',hint);
+  if(this.chinese.enabled && code && this.chinese.activeLanguage!==code){this.chinese.disable();this.checkedChineseLanguage=undefined;this.translationGeneration++;}
+  if(this.chineseWanted && code && code!=='zh' && !this.translationBusy && !this.chinese.enabled && this.checkedChineseLanguage!==code){
+   this.checkedChineseLanguage=code;
+   void this.chinese.canResume(code).then(available=>{
+    if(available && !this.disposed && this.chineseWanted && this.checkedChineseLanguage===code && !this.translationBusy && !this.chinese.enabled)void this.enableChinese(code);
    });
   }
-  if(this.englishButton){
-   this.englishButton.disabled=this.translationBusy||code==='en';
-   const label=this.translationBusy?this.translationProgress:this.english.enabled?'关闭英文译文':this.englishWanted&&!code?'等待原声 · 取消英文译文':'开启英文译文';
-   if(this.englishButton.textContent!==label)this.englishButton.textContent=label;
+  if(this.chineseButton){
+   this.chineseButton.disabled=this.translationBusy||code==='zh';
+   const label=this.translationBusy?this.translationProgress:code==='zh'?'原声已是中文':this.chinese.enabled?'关闭中文译文':this.chineseWanted&&!code?'等待原声 · 取消中文译文':'开启中文译文';
+   if(this.chineseButton.textContent!==label)this.chineseButton.textContent=label;
   }
   const heard=e&&s&&!this.discovering&&['listen','shadow'].includes(e.mode)&&e.state==='PLAYING'&&
    !video.paused&&!video.seeking&&video.readyState>=3&&this.adapter.position>s.startMs&&this.adapter.position<=s.endMs+150;
-  this.sessionTranslations().update(visible?s:undefined,heard?s:undefined,Boolean(this.previewTask));
+  this.sessionTranslations().update(visible?s:e?.answerCaption,heard?s:undefined,Boolean(this.previewTask));
  }
  private sessionTranslations(){
   return this.translations??=new SessionTranslations(()=>{
    const clip=this.client.clip;if(this.disposed||!this.adapter.valid||!clip||this.engine?.clip.id!==clip.id)return;
-   const language=this.sourceLanguage??this.live?.detectedLanguage??languageCode(this.engine?.segment.language);
+   const language=this.currentTranslationLanguage();
    return {clipId:clip.id,epoch:this.client.epoch,generation:this.translationGeneration,language,
-    enabled:Boolean(this.client.owner)&&this.englishWanted&&this.english.enabled&&this.english.activeLanguage===language,segments:clip.segments};
-  },segment=>this.english.translate(segment.text!,segment.language,this.live?.referenceAt(segment)),
-   (clipId,segment,value)=>this.client.saveTranslation(clipId,segment.id,segment.text!,value));
+    enabled:Boolean(this.client.owner)&&this.chineseWanted&&this.chinese.enabled&&this.chinese.activeLanguage===language,segments:clip.segments};
+  },segment=>this.chinese.translate(segment.text!,segment.language??this.currentTranslationLanguage()),
+   async (clipId,segment,value)=>{await this.client.saveTranslation(clipId,segment.id,segment.text!,value);if(!this.disposed)this.root.dispatchEvent(new Event('desktop-state'));});
  }
  private setSourceLanguage(value:string){
   this.sourceLanguage=languageCode(value);this.stopPlaybackReader();this.live?.useLanguage(this.sourceLanguage);
-  this.checkedEnglishLanguage=undefined;this.english.disable();this.translationGeneration++;this.renderControls();
+  this.checkedChineseLanguage=undefined;this.chinese.disable();this.translationGeneration++;this.renderControls();
  }
  private syncSourceLanguage(){
   const input=this.languageInput;if(!input)return;
@@ -151,24 +153,25 @@ export class Workspace {
   input.options[0].textContent=name?`${name} · 自动`:'自动识别原声';
   input.value=selected;
  }
- private requestEnglish(wanted:boolean){
-  if(this.englishWanted!==wanted)this.translationGeneration++;
-  this.englishWanted=wanted;
-  if(this.live)this.live.englishRequested=wanted;
-  try{localStorage.setItem('shengge.englishSubtitles',wanted?'on':'off');}catch{}
+ private requestChinese(wanted:boolean){
+  if(this.chineseWanted!==wanted)this.translationGeneration++;
+  this.chineseWanted=wanted;
+  if(this.live)this.live.chineseRequested=wanted;
+  try{localStorage.setItem('shengge.chineseSubtitles',wanted?'on':'off');}catch{}
+  this.root.dispatchEvent(new Event('desktop-state'));
  }
- private async toggleEnglish(){
-  const language=this.sourceLanguage??this.live?.detectedLanguage??languageCode(this.engine?.segment.language);
-  if(this.english.enabled || this.englishWanted&&!language){
-   this.requestEnglish(false);this.english.disable();return;
+ private async toggleChinese(){
+  const language=this.currentTranslationLanguage();
+  if(this.chinese.enabled || this.chineseWanted&&!language){
+   this.requestChinese(false);this.chinese.disable();return;
   }
-  this.requestEnglish(true);
-  if(language && language!=='en')await this.enableEnglish(language);
+  this.requestChinese(true);
+  if(language && language!=='zh')await this.enableChinese(language);
  }
- private async enableEnglish(language:string){
+ private async enableChinese(language:string){
   this.translationGeneration++;
-  this.checkedEnglishLanguage=language;
-  this.translationBusy=true;this.translationProgress='准备英文译文…';try{await this.english.enable(language,fraction=>{this.translationProgress=fraction>=1?'正在准备英文译文…':`下载翻译模型 ${Math.round(fraction*100)}%`;});}catch(e){this.error=message(e);this.showNotice();}finally{this.translationBusy=false;if(!this.disposed)this.renderControls();}
+  this.checkedChineseLanguage=language;
+  this.translationBusy=true;this.translationProgress='准备中文译文…';try{await this.chinese.enable(language,fraction=>{this.translationProgress=fraction>=1?'正在准备中文译文…':`下载翻译模型 ${Math.round(fraction*100)}%`;});}catch(e){this.error=message(e);this.showNotice();}finally{this.translationBusy=false;if(!this.disposed)this.renderControls();}
  }
 
  private originalPlaybackControl(){return compactButton(this.adapter.video.paused?'play':'pause',this.adapter.video.paused?'播放原视频':'暂停原视频',()=>void this.toggleOriginalPlayback(),{class:'button compact-icon dock-play','data-focus-key':'original-playback',disabled:this.originalPlaybackBusy||!Number.isFinite(this.adapter.duration)});}
@@ -219,11 +222,11 @@ export class Workspace {
  desktopState(){
   const e=this.engine,mode=e?.mode??(this.discovering?this.initialMode:undefined);
   const byId=new Map(e?.clip.segments.map(s=>[s.id,s]));
-  const ordinaryLines=this.adapter.cues.length?this.adapter.cues:this.playbackTimeline.ordered.map(l=>({startMs:l.start*1000,endMs:l.end*1000,text:l.text,englishText:undefined}));
+  const ordinaryLines=this.adapter.cues.length?this.adapter.cues:this.playbackTimeline.ordered.map(l=>({startMs:l.start*1000,endMs:l.end*1000,text:l.text,chineseText:undefined}));
   const rows=e?.mode==='cue'||e?.mode==='done'
    ? e.clip.questions.map((q,i)=>{const line=byId.get(q.targetId)!;return {...line,text:line.text||this.playbackTimeline.match(line.startMs/1000,line.endMs/1000),visible:!!q.rating||i===e.questionIndex&&q.revealed,rating:q.rating};})
    : (e?.clip.segments??ordinaryLines).map(s=>({...s,text:s.text||this.playbackTimeline.match(s.startMs/1000,s.endMs/1000),visible:true,rating:undefined}));
-  return {captionStatus:this.playbackReader?.status,hasCaptionText:this.hasCaptionText,discovering:this.discovering,mode,index:e?.mode==='cue'?e.questionIndex:e?.current??-1,rows,active:!!e,busy:this.discovering||this.actionBusy||!!e?.saving};
+  return {captionStatus:this.playbackReader?.status,hasCaptionText:this.hasCaptionText,discovering:this.discovering,mode,index:e?.mode==='cue'?e.questionIndex:e?.current??-1,rows:rows.map(row=>({...row,chineseText:this.chineseWanted?row.chineseText:undefined})),active:!!e,busy:this.discovering||this.actionBusy||!!e?.saving};
  }
  async generateDesktopCaptions(signal:AbortSignal,progress:(value:string)=>void,capture=false){
   this.preparingFile=true;this.stopPlaybackReader();
@@ -332,7 +335,7 @@ export class Workspace {
     if(!this.adapter.valid||this.adapter.video.currentSrc!==source)throw new Error('视频已变化，未保存错位练习。');
     this.continuous=false;this.nextPosition=this.adapter.duration;this.queueLiveSave(segments,true);this.pendingAutoplay=false;this.analysisPending=false;await this.finishSave();return;
    }
-   if(!this.live){this.live=new LiveSpeech(this.adapter,this.options.asrTransport,this.options.turnAnalyzer,this.options.printedHistory);this.live.useLanguage(this.sourceLanguage);this.live.englishRequested=this.englishWanted;}if(this.engine)this.engine.discovering=true;
+   if(!this.live){this.live=new LiveSpeech(this.adapter,this.options.asrTransport,this.options.turnAnalyzer,this.options.printedHistory);this.live.useLanguage(this.sourceLanguage);this.live.chineseRequested=this.chineseWanted;}if(this.engine)this.engine.discovering=true;
    let boundary=await this.live.detect(controller.signal,phase=>{this.livePhase=phase;this.renderControls();});if(this.disposed||controller.signal.aborted)return;
    if(!boundary){
     this.continuous=false;this.searchDone=true;
@@ -355,7 +358,7 @@ export class Workspace {
   const controller=new AbortController();this.liveAbort=controller;this.render();
   try{
    const priorEnd=e.clip.segments[e.current-1]?.endMs??0;
-   await this.adapter.seek(Math.max(priorEnd,segment.startMs-1600,0));if(!this.live){this.live=new LiveSpeech(this.adapter,this.options.asrTransport,this.options.turnAnalyzer,this.options.printedHistory);this.live.useLanguage(this.sourceLanguage);this.live.englishRequested=this.englishWanted;}
+   await this.adapter.seek(Math.max(priorEnd,segment.startMs-1600,0));if(!this.live){this.live=new LiveSpeech(this.adapter,this.options.asrTransport,this.options.turnAnalyzer,this.options.printedHistory);this.live.useLanguage(this.sourceLanguage);this.live.chineseRequested=this.chineseWanted;}
    const boundary=await this.live.detect(controller.signal,phase=>{this.livePhase=phase;this.renderControls();},segment.endMs);
    if(controller.signal.aborted||this.disposed)return;
    if(!boundary)skip=true;else {
@@ -433,8 +436,8 @@ export class Workspace {
    const captions=compactButton('captions','显示字幕',()=>{this.showCaptions=!this.showCaptions;captions.setAttribute('aria-pressed',String(this.showCaptions));this.queueSettings(true);},{'aria-pressed':String(this.showCaptions)});
    const language=this.languageInput=h('select',{'aria-label':'原声语言','data-focus-key':'source-language'},...([['auto','自动识别原声'],['ja','日语'],['en','英语'],['zh','中文'],['ko','韩语'],['es','西班牙语'],['fr','法语'],['de','德语']] as const).map(([value,label])=>h('option',{value},label)));
    language.value=this.sourceLanguage??'auto';language.addEventListener('change',()=>this.setSourceLanguage(language.value));
-   const english=this.englishButton=button('开启英文译文',()=>void this.toggleEnglish(),'text small',{'data-focus-key':'english-translation',disabled:true});
-   const form=h('div',{class:'compact-preferences'},language,english,h('label',{class:'repeat-target','data-tooltip':'每句遍数'},h('span',{'aria-hidden':'true'},'×'),target),...(desktopTraining?[]:[captions]));
+   const chinese=this.chineseButton=button('开启中文译文',()=>void this.toggleChinese(),'text small',{'data-focus-key':'chinese-translation',disabled:true});
+   const form=h('div',{class:'compact-preferences'},language,chinese,h('label',{class:'repeat-target','data-tooltip':'每句遍数'},h('span',{'aria-hidden':'true'},'×'),target),...(desktopTraining?[]:[captions]));
    target.addEventListener('input',()=>{if(!target.validity.valid||!target.value)return;this.initialTarget=Number(target.value);this.queueSettings();});
    target.addEventListener('change',()=>{if(!target.validity.valid||!target.value){target.value=String(this.initialTarget);return;}this.initialTarget=Number(target.value);this.queueSettings(true);});
    this.settingsForm={form,target,captions};
@@ -463,5 +466,5 @@ export class Workspace {
  }
  async restart(){if(!this.engine||this.engine.saving)return;await this.engine.restartPractice();if(this.disposed||this.engine.saving)return;this.stage='practice';this.render();}
  async retryHard(){const e=this.engine;if(!e||e.saving)return;await e.restartPractice(true);if(this.disposed||e.saving)return;this.stage='practice';this.render();notify(`困难目标句 ${e.practiceIds?.size??0} 句已准备，其他句保留进度。`);}
- dispose(){this.stopPlaybackReader();this.english.disable();this.nativeControls?.dispose();clearTimeout(this.settingsTimer);this.subtitles.dispose();this.disposed=true;this.liveAbort?.abort();this.live?.dispose();this.lifecycle.abort();cancelAnimationFrame(this.captionFrame);this.adapter.video.removeEventListener('loadedmetadata',this.onMetadata);this.engine?.dispose();this.adapter.pause();}
+ dispose(){this.stopPlaybackReader();this.chinese.disable();this.nativeControls?.dispose();clearTimeout(this.settingsTimer);this.subtitles.dispose();this.disposed=true;this.liveAbort?.abort();this.live?.dispose();this.lifecycle.abort();cancelAnimationFrame(this.captionFrame);this.adapter.video.removeEventListener('loadedmetadata',this.onMetadata);this.engine?.dispose();this.adapter.pause();}
 }

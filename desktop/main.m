@@ -81,7 +81,7 @@ static NSURL *runtimeBundle(NSURL *support, NSError **error) {
     NSURL *runtime=runtimeBundle(support,&error);
     if(!runtime){[NSApp presentError:error];[NSApp terminate:nil];return;}
     self.engine.executableURL=[runtime URLByAppendingPathComponent:@"Contents/MacOS/Brave Browser"];
-    self.engine.arguments=@[[@"--user-data-dir=" stringByAppendingString:profile.path], [@"--load-extension=" stringByAppendingString:resource(@"training").path],@"--no-first-run",@"--no-default-browser-check",@"--window-size=1160,760", [@"--app=" stringByAppendingString:target.absoluteString]];
+    self.engine.arguments=@[[@"--user-data-dir=" stringByAppendingString:profile.path], [@"--load-extension=" stringByAppendingString:resource(@"training").path],@"--no-first-run",@"--enable-features=TranslationAPI",@"--enable-blink-features=TranslationAPI",@"--no-default-browser-check",@"--window-size=1160,760", [@"--app=" stringByAppendingString:target.absoluteString]];
     self.engine.terminationHandler=^(NSTask *task){dispatch_async(dispatch_get_main_queue(),^{[NSApp terminate:nil];});};
     if(![self.engine launchAndReturnError:&error]){[NSApp presentError:error];[NSApp terminate:nil];}
 }

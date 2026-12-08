@@ -1,3 +1,4 @@
+import {languageCode} from './source-language';
 import {Segment, uid} from '../core/domain';
 
 type CueData={startTime:number;endTime:number;text?:string};
@@ -10,7 +11,7 @@ function trackLabel(track:SubtitleTrack){
 export function readSubtitleCues(track:SubtitleTrack):Segment[]{
  if(!['subtitles','captions'].includes(track.kind)||!track.cues)return [];
  return Array.from(track.cues).filter(c=>Number.isFinite(c.startTime)&&Number.isFinite(c.endTime)&&c.startTime>=0&&c.endTime>c.startTime&&typeof c.text==='string'&&c.text.trim().length>0)
-  .map(c=>({id:uid(),revision:1,startMs:Math.round(c.startTime*1000),endMs:Math.round(c.endTime*1000),text:c.text!,source:'platform' as const}))
+  .map(c=>({id:uid(),revision:1,startMs:Math.round(c.startTime*1000),endMs:Math.round(c.endTime*1000),text:c.text!,language:languageCode(track.language?.split('-')[0]),source:'platform' as const}))
   .filter(c=>c.endMs>c.startMs).sort((a,b)=>a.startMs-b.startMs||a.endMs-b.endMs);
 }
 /** Keep each language/track separate: combining translations would duplicate sentences. */

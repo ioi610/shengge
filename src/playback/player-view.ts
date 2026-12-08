@@ -226,7 +226,7 @@ export class DesktopPlayer{
    const li=document.createElement('li');if(i===s.index)li.className='current';const n=document.createElement('b');n.textContent=String(i+1).padStart(2,'0');li.append(n);
    if(!row.visible)li.append(document.createElement('i'));else{
     const txt=document.createElement('span');txt.textContent=row.text||formatTime(row.startMs);
-    if(row.englishText){const en=document.createElement('small');en.textContent=row.englishText;txt.append(en);}li.append(txt);
+    if(row.chineseText){const zh=document.createElement('small');zh.lang='zh';zh.textContent=row.chineseText;txt.append(zh);}li.append(txt);
     if(row.rating){const m=document.createElement('em');m.textContent=row.rating==='can'?'✓':row.rating==='stuck'?'↻':'–';li.append(m);}
    }list.append(li);
   }

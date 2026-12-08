@@ -56,8 +56,11 @@ export function execute(root:Root,m:Request,auth:Authority,now=Date.now(),demo=f
      const prior=old.find(x=>x.id===s.id);s.revision=prior?.revision??1;
      // A previously prepared append request must not erase a caption that
      // completed while it was in flight, or reset that sentence's repetitions.
-     if(prior?.source==='turn'&&s.source==='turn'&&!s.text&&prior.startMs===s.startMs&&prior.endMs===s.endMs){s.text=prior.text;s.confidence=prior.confidence;s.language=prior.language;s.englishText=prior.englishText;}
-     if(prior?.text===s.text&&prior?.startMs===s.startMs&&prior?.endMs===s.endMs&&prior?.englishText&&!s.englishText)s.englishText=prior.englishText;
+     if(prior?.source==='turn'&&s.source==='turn'&&!s.text&&prior.startMs===s.startMs&&prior.endMs===s.endMs){s.text=prior.text;s.confidence=prior.confidence;s.language=prior.language;s.englishText=prior.englishText;s.chineseText=prior.chineseText;}
+     if(prior?.text===s.text&&prior?.language===s.language&&prior?.startMs===s.startMs&&prior?.endMs===s.endMs){
+      if(prior?.englishText&&!s.englishText)s.englishText=prior.englishText;
+      if(prior?.chineseText&&!s.chineseText)s.chineseText=prior.chineseText;
+     }
      if(!prior||prior.startMs!==s.startMs||prior.endMs!==s.endMs||prior.text!==s.text||prior.source!==s.source){
       if(prior)s.revision=prior.revision+1;
       changed.add(s.id);clip.progress[s.id]={count:0,target:clip.settings.targetDefault};
@@ -110,8 +113,10 @@ export function execute(root:Root,m:Request,auth:Authority,now=Date.now(),demo=f
   case 'SAVE_TRANSLATION':{
    checkOwner();const s=clip!.segments.find(s=>s.id===p.segmentId);
    if(!s||!s.text||typeof p.sourceText!=='string'||s.revision!==p.segmentRevision||s.text!==p.sourceText)throw new AppError('REVISION_CONFLICT');
-   if(typeof p.englishText!=='string'||!p.englishText.trim()||p.englishText.length>4000)throw new AppError('INVALID_REQUEST');
-   s.englishText=p.englishText;result={englishText:s.englishText};break;
+   // Keep old clients' English metadata isolated from the Chinese subtitle.
+   const field=p.targetLanguage==='zh'||p.targetLanguage===undefined&&p.chineseText!==undefined?'chineseText':'englishText';
+   if(p.targetLanguage!==undefined&&!['zh','en'].includes(p.targetLanguage)||typeof p[field]!=='string'||!p[field].trim()||p[field].length>4000)throw new AppError('INVALID_REQUEST');
+   s[field]=p[field];result={[field]:s[field]};break;
   }
   case 'REFINE_START':{
    checkOwner();checkRevision();const s=clip!.segments.find(s=>s.id===p.segmentId);
@@ -127,7 +132,7 @@ export function execute(root:Root,m:Request,auth:Authority,now=Date.now(),demo=f
     if(typeof p.text==='string'&&p.text.length<=20000)s.text=p.text;
     if(Number.isFinite(p.confidence)&&p.confidence>=0&&p.confidence<=1)s.confidence=p.confidence;
     if(typeof p.language==='string'&&/^[a-z]{2,20}$/.test(p.language))s.language=p.language;
-    if(s.text!==oldText||s.language!==oldLanguage)delete s.englishText;
+    if(s.text!==oldText||s.language!==oldLanguage){delete s.englishText;delete s.chineseText;}
    }
    clip!.questions=clip!.questions.filter(q=>q.cueId!==s.id&&q.targetId!==s.id);bump();break;
   }

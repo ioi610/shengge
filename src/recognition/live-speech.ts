@@ -33,7 +33,7 @@ export class LiveSpeech {
  private selectedLanguage?:string;
  private visualBusy=false;
  get detectedLanguage(){return languageCode(this.language);}
- englishRequested=false;
+ chineseRequested=false;
  private printedHints:VisualTurn[]=[];
  referenceAt(segment:{text?:string;startMs:number;endMs:number}){
   return [...this.printedHints].reverse().find(turn=>turn.text===segment.text && Math.min(turn.endMs,segment.endMs)>Math.max(turn.startMs,segment.startMs))?.reference;
@@ -217,7 +217,7 @@ export class LiveSpeech {
     sampleTime=position;this.visualBusy=true;
     const reader=this.visualReader??=new VisualCaptionReader();
     let observed=false;
-    void reader.read(video,this.englishRequested).then(read=>{
+    void reader.read(video,this.chineseRequested).then(read=>{
      if(settled||signal.aborted||!active||!this.adapter.valid||video.seeking||Math.abs(this.adapter.position-position)>650)return;
      observed=true;
      if(read && read.confidence>=.93)trace.visual('reads');

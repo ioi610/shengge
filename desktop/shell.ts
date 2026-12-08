@@ -1,10 +1,11 @@
 import {createClip, cueFingerprint, formatTime, message, questionsFor, resolveSource, splitCues, type Question, type Segment} from '../src/core/domain';
+import {subtitleText} from '../src/captions/subtitle-file';
 import {promptEnd} from '../src/practice/training-flow';
 import {demoCues} from '../tests/fixtures/demo';
 
 type Phase='watch'|'prompt'|'wait'|'answer'|'rate'|'done'|'retry';
 type Snapshot={ready:boolean;duration:number;position:number;paused:boolean;site:boolean;title:string;result?:{state:string;run:string};cues?:Line[]};
-type Line={startMs:number;endMs:number;text?:string;englishText?:string};
+type Line={startMs:number;endMs:number;text?:string;chineseText?:string};
 type Source={url:string;videoKey:string;title:string};
 type Receipt={fingerprint:string;ratings:Question['rating'][]};
 type Recent=Source & {lines?:Line[];receipt?:Receipt};
@@ -82,7 +83,7 @@ function setLines(data:Line[]){
  if(valid.length!==data.length)throw new Error('字幕时间超出当前视频。');
  if(!source)return;
  createClip({videoKey:source.videoKey,url:source.url,title:source.title,durationMs:snap.duration,segments:valid});
- lines=valid;const r=entry();if(r){r.lines=valid.map(({startMs,endMs,text,englishText})=>({startMs,endMs,text,englishText}));save();}draw();
+ lines=valid;const r=entry();if(r){r.lines=valid.map(({startMs,endMs,text,chineseText})=>({startMs,endMs,text,chineseText}));save();}draw();
 }
 function parseSubtitle(text:string){
  const rows:Line[]=[];
@@ -92,7 +93,7 @@ function parseSubtitle(text:string){
   const m=parts[i].match(/^\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{3})\s+-->\s+((?:\d+:)?\d{2}:\d{2}[.,]\d{3})(?:\s.*)?$/);
   if(!m)throw new Error('字幕时间格式有误。');
   const body=parts.slice(i+1).map(x=>x.replace(/<[^>]*>/g,'').trim()).filter(Boolean);
-  if(body.length)rows.push({startMs:Math.round(clock(m[1])),endMs:Math.round(clock(m[2])),text:body[0],englishText:body.slice(1).join(' ')||undefined});
+  if(body.length)rows.push({startMs:Math.round(clock(m[1])),endMs:Math.round(clock(m[2])),...subtitleText(body)});
  }
  if(rows.length<2)throw new Error('请导入至少含两句对白的 SRT 或 VTT 字幕。');
  return rows.sort((a,b)=>a.startMs-b.startMs);
@@ -165,7 +166,7 @@ function draw(){
  }else{
   const current=lines.find(s=>s.id===questions[index]?.targetId);
   caption.textContent=phase==='wait'?'接下一句':phase==='prompt'?'看上一句':phase==='retry'?'播放中断':current?.text||'原片核对';
-  if((phase==='answer'||phase==='rate')&&current?.englishText){const sub=document.createElement('small');sub.textContent=current.englishText;caption.append(sub);}
+  if((phase==='answer'||phase==='rate')&&current?.chineseText){const sub=document.createElement('small');sub.textContent=current.chineseText;caption.append(sub);}
   if(phase==='wait'){add('重播提示',()=>playQuestion());add('看原片',()=>playQuestion(true),true);}
   if(phase==='rate'){add('能接出',()=>rate('can'),true);add('卡住了',()=>rate('stuck'));add('再看一次',()=>playQuestion(true));}
   if(phase==='retry')add('重新播放',()=>playQuestion(retryAnswer),true);
@@ -181,7 +182,7 @@ function draw(){
   const rated=questions[i]?.rating;
   if(!learning||!!rated||i===index&&['answer','rate'].includes(phase)){
    const t=document.createElement('span');t.textContent=s.text||formatTime(s.startMs)+' – '+formatTime(s.endMs);
-   if(s.englishText){const en=document.createElement('small');en.textContent=s.englishText;t.append(en);}li.append(t);
+   if(s.chineseText){const en=document.createElement('small');en.textContent=s.chineseText;t.append(en);}li.append(t);
    if(learning&&rated){const m=document.createElement('em');m.textContent=rated==='can'?'✓':rated==='stuck'?'↻':'–';li.append(m);}
   }else li.append(document.createElement('i'));rows.append(li);
  });

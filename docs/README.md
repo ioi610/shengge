@@ -18,3 +18,5 @@
 | 查看本机更新范围和安装验证 | [2026-12-08 本机部署](evidence/2026-12-08-local-deployment.md) |
 
 文档约定：产品行为放 `product/`，当前架构与决策放 `architecture/`，开发操作放 `development/`，使用故障与发行操作放 `operations/`，有环境和结果的检查放 `evidence/`，待完成事项放 `maintenance/`。模块 README 与代码放在一起。历史验证不替代当前平台验收；生成文件和临时日志不作为规范。
+
+- [中文译文更新验证（2026-12-08）](evidence/2026-12-08-chinese-translation.md)

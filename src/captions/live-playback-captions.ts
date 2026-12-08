@@ -88,6 +88,7 @@ export class LivePlaybackCaptions {
    }
   }}finally{this.decoding=false;}
  }
+ get detectedLanguage(){return this.language.language;}
  get hasLines(){return this.timeline.hasLines;}
  text(){return this.timeline.text(this.video.currentTime,performance.now()/1000);}
  private reset(){

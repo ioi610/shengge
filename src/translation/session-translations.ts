@@ -19,7 +19,7 @@ export class SessionTranslations {
  private currentKey='';private foregroundAt=0;private nextBackgroundAt=0;
  constructor(private read:()=>TranslationSession|undefined,
   private translate:(segment:Segment)=>Promise<string|undefined>,
-  private save:(clipId:string,segment:Segment,english:string)=>Promise<unknown>,
+  private save:(clipId:string,segment:Segment,chinese:string)=>Promise<unknown>,
   private now=()=>performance.now()){}
 
  private sync(state:TranslationSession){
@@ -47,7 +47,7 @@ export class SessionTranslations {
   if(!state.enabled)return;
   const currentKey=current?keyOf(current):'';
   if(currentKey!==this.currentKey){this.currentKey=currentKey;this.foregroundAt=this.now();}
-  const eligible=(s:Segment)=>Boolean(s.text?.trim()&&!s.englishText&&languageCode(s.language)===state.language&&!this.attempted.has(keyOf(s)));
+  const eligible=(s:Segment)=>Boolean(s.text?.trim()&&!s.chineseText&&(languageCode(s.language)??state.language)===state.language&&!this.attempted.has(keyOf(s)));
   const needsCurrent=current&&eligible(current);
   if(needsCurrent){
    // A previous visible line may still be translating as playback advances.
@@ -79,7 +79,7 @@ export class SessionTranslations {
    if(!value||!current?.enabled||current.clipId!==context.clipId||current.epoch!==context.epoch||
       current.generation!==context.generation||current.language!==context.language||task.serial!==this.serial)return;
    const row=current.segments.find(s=>s.id===segment.id);
-   if(!row||!sameRange(row,segment)||row.text!==segment.text||row.language!==segment.language||row.englishText)return;
+   if(!row||!sameRange(row,segment)||row.text!==segment.text||row.language!==segment.language||row.chineseText)return;
    if(background){const heard=this.heard.get(segment.id);if(!heard||!sameRange(heard,segment))return;}
    await this.save(context.clipId,segment,value);
   }).catch(()=>{}).finally(()=>{
