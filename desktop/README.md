@@ -5,6 +5,7 @@
 | 文件 / 目录 | 职责 |
 | --- | --- |
 | `home.ts`、`home.html`、`desktop.css` | 桌面首页和视频入口 |
+| `collections.ts` | 首页合集封面、创建编辑、批量添加与按集播放；复用视频练习记录 |
 | `training-background.ts`、`training-ready.ts` | 桌面导航、权限、媒体准备和共享扩展入口装配 |
 | `bilibili-login.ts` | 关闭桌面播放器里的 B 站自动登录提示；主动登录、原站模式保留 |
 | `training-demo.*` | 仅 QA 构建使用的示例与共享练习界面（正式包不携带示例视频） |

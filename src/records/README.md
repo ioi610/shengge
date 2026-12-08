@@ -4,6 +4,7 @@
 
 ## 文件职责
 
+- `video-collections.ts`：用户自建视频合集、链接去重与顺序；独立 `shengge-library-v1` 数据库，事务保存，不修改学习记录。
 - `storage.ts`：请求/响应契约、事务、索引、迁移、会话租约、revision/epoch 与幂等回执。
 - `client.ts`：客户端协议封装、获取/续租/释放、字幕和译文更新。
 - `record-actions.ts`、`record-selection.ts`：记录操作与列表多选交互。

@@ -1,3 +1,4 @@
+import {mountCollections} from './collections';
 import {applyBrandPalette} from '../src/ui/brand-palette';
 import {mountAmbientBackground} from '../src/ui/ambient-background';
 import {extensionClient} from '../src/records/client';
@@ -33,3 +34,5 @@ async function recent(){
  }
 }
 void recent().catch(e=>note(message(e)));
+
+mountCollections();
