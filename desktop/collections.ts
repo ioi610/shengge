@@ -50,7 +50,6 @@ export function mountCollections(){
    const tools=element('div','episode-tools'),up=iconButton('↑',`上移：${v.title}`,()=>void update(()=>library.move(c.id,v.videoKey,-1))),down=iconButton('↓',`下移：${v.title}`,()=>void update(()=>library.move(c.id,v.videoKey,1)));up.disabled=i===0;down.disabled=i===c.videos.length-1;tools.append(up,down,iconButton('✎',`修改集名：${v.title}`,()=>renameVideo(c,v)),iconButton('×',`移出：${v.title}`,()=>remove(c,v)));row.append(launch,tools);list.append(row);
   });detail.append(list);
  }
- document.querySelector<HTMLButtonElement>('#new-collection')!.onclick=create;
  window.addEventListener('hashchange',()=>{notice.textContent='';render();window.scrollTo({top:0});});
  window.addEventListener('focus',()=>{if(!document.querySelector('dialog[open]'))void refresh();});
  document.querySelector<HTMLButtonElement>('#home')!.addEventListener('click',()=>navigate());
