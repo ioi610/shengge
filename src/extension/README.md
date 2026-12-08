@@ -6,6 +6,7 @@
 
 - `app.ts`：记录首页；保持轻量，不打包完整识别运行时。
 - `background.ts`：服务 worker、存储与音轨/识别请求路由。
+- `desktop-service.ts`：独立桌面专用的受限内部服务请求；普通扩展不启用。
 - `content.ts`：当前网页的视频发现、工作区挂载、切集和恢复。
 - `backend-status.ts`、`current-page-sender.ts`：后端状态、当前页面身份校验。
 

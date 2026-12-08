@@ -9,6 +9,7 @@
 | `training-demo.*` | 包内示例与共享练习界面 |
 | `main.m`、`training-launch.html` | macOS 启动器与浏览器运行时启动 |
 | `build.mjs`、`build-training.mjs`、`version.mjs` | Mac app 装配、模型与运行时校验、桌面版本 |
+| [standalone](standalone/README.md) | 独立声格窗口、原生菜单、内部视频引擎及旧记录迁移（Mac 本机） |
 | [mac-source](mac-source/README.md) | Apple 芯片本机编译安装包 |
 | [portable](portable/README.md) | Windows/Linux 启动器、安装包与 smoke 检查 |
 | `media.ts`、`shell.ts` | WebKit 媒体桥及原有 shell 逻辑；media 仍被 iOS 打包复用 |

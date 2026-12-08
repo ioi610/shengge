@@ -1,15 +1,24 @@
+import {standaloneDesktop} from '../core/config';
+import {requestDesktopService} from '../extension/desktop-service';
 import {languageCode} from '../captions/source-language';
 
 type Session={translate:(text:string)=>Promise<string>;destroy:()=>void};
 type Options={sourceLanguage:string;targetLanguage:string;monitor?:(m:EventTarget)=>void};
 type Factory={availability:(options:Options)=>Promise<string>;create:(options:Options)=>Promise<Session>};
 
+const desktopFactory:Factory={
+ availability:async options=>requestDesktopService('translation-status',options),
+ create:async options=>{
+  const {id}=await requestDesktopService('translation-create',{sourceLanguage:options.sourceLanguage,targetLanguage:options.targetLanguage});
+  return {translate:text=>requestDesktopService('translation-run',{id,text}),destroy:()=>{void requestDesktopService('translation-destroy',{id}).catch(()=>{});}};
+ }
+};
 /** Direct source → Chinese translation. English-only grammar repairs and
  * previously saved English drafts must never feed this path. */
 export class ChineseTranslation {
  private session?:Session;private source?:string;private generation=0;
  private cache=new Map<string,string>();private pending=new Map<string,Promise<string|undefined>>();
- constructor(private factory:Factory|undefined=(globalThis as unknown as {Translator?:Factory}).Translator){}
+ constructor(private factory:Factory|undefined=standaloneDesktop?desktopFactory:(globalThis as unknown as {Translator?:Factory}).Translator){}
  get enabled(){return Boolean(this.session);}
  get activeLanguage(){return this.source;}
  get supported(){return Boolean(this.factory);}

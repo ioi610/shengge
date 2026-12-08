@@ -1,3 +1,4 @@
+import {standaloneDesktop} from '../core/config';
 import {PlayerVolume} from './player-volume';
 import {formatTime,message,resolveSource,type Segment} from '../core/domain';
 import {AudioSourceUnavailable} from './page-audio';
@@ -73,7 +74,7 @@ export class DesktopPlayer{
   this.fullscreenButton=op('fullscreen');
   this.fullscreenButton.onclick=()=>void this.toggleFullscreen();
   const syncFullscreen=()=>{
-   const full=this.fullscreenMode.matches;
+   const full=this.isFullscreen();
    document.documentElement.toggleAttribute('data-sg-fullscreen',full);
    this.host.toggleAttribute('data-fullscreen',full);
    this.fullscreenButton.textContent=full?'退出全屏':'全屏';
@@ -82,6 +83,7 @@ export class DesktopPlayer{
    this.revealControls();this.layout();
   };
   this.fullscreenMode.addEventListener('change',syncFullscreen);
+  if(standaloneDesktop)new MutationObserver(syncFullscreen).observe(document.documentElement,{attributes:true,attributeFilter:['data-sg-native-fullscreen']});
   syncFullscreen();
   window.addEventListener('dblclick',e=>{
    if(!this.surface||this.host.hasAttribute('data-native')||!e.composedPath().includes(this.surface))return;
@@ -90,7 +92,7 @@ export class DesktopPlayer{
   },true);
   window.addEventListener('keydown',e=>{
    if(!this.surface||this.host.hasAttribute('data-native')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
-   if(e.key.toLowerCase()!=='f'&&!(e.key==='Escape'&&this.fullscreenMode.matches))return;
+   if(e.key.toLowerCase()!=='f'&&!(e.key==='Escape'&&this.isFullscreen()))return;
    if(e.composedPath().some(node=>node instanceof HTMLElement&&(node.isContentEditable||node.matches('input,textarea,select'))))return;
    e.preventDefault();e.stopImmediatePropagation();void this.toggleFullscreen();
   },true);
@@ -120,11 +122,12 @@ export class DesktopPlayer{
   window.addEventListener('resize',()=>this.layout());
   this.refresh();
  }
+ private isFullscreen(){return standaloneDesktop?document.documentElement.hasAttribute('data-sg-native-fullscreen'):this.fullscreenMode.matches;}
  private async toggleFullscreen(){
   if(!this.surface||this.fullscreenPending)return;
   this.fullscreenPending=true;
   try{
-   const state=this.fullscreenMode.matches?(this.restoreMaximized?'maximized':'normal'):'fullscreen';
+   const state=this.isFullscreen()?(this.restoreMaximized?'maximized':'normal'):'fullscreen';
    const result=await chrome.runtime.sendMessage({type:'PLAYER_WINDOW_STATE',state});
    if(!result?.ok)throw Error(result?.error??'窗口全屏切换失败');
    if(state==='fullscreen')this.restoreMaximized=result.previous==='maximized';
