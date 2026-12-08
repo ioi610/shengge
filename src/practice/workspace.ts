@@ -424,11 +424,11 @@ export class Workspace {
   }
   const retry=this.retryLive;const pause=['PLAYING','GAP','SEEKING'].includes(e.state);const p=e.progress;
   if(e.practiceIds)this.controls.append(h('div',{class:'inline'},text(`困难句练习 · 本轮 ${e.practiceIds.size} 句`,'muted'),button('返回全部句子',()=>void this.act(()=>this.toStage('practice')),'text small',{disabled:e.saving})));
-  const progressAction=(action:'skip'|'extra'|'reset')=>void this.act(async()=>{if(action==='reset'&&!await confirmAction('将本句次数清零？','重新练习',this.lifecycle.signal))return;await e.progressAction(action);});
+  const progressAction=(action:'skip'|'extra'|'reset')=>void this.act(async()=>{if(action==='reset'&&!await confirmAction('将本句次数清零？','重播本句',this.lifecycle.signal))return;await e.progressAction(action);});
   this.controls.append(h('div',{class:'control-row'},
    compactButton(pause?'pause':'play',retry?(this.captureRetry?'重新采集（从头）':this.analysisPending?'继续分析':this.error?'重试识别':'继续跟读'):pause?'暂停':e.state==='READY'&&e.segment.source==='asr'?'开始练习':'播放或继续',()=>void this.act(retry??(()=>pause?e.pause():e.resume())),{class:'button compact-icon dock-play','data-focus-key':'transport',disabled:e.saving||!retry&&complete(p)&&!['GAP','PAUSED'].includes(e.state)}),
    h('div',{class:'sentence-actions',role:'group','aria-label':'常用本句操作'},
-    compactButton('replay','重播本句',()=>void this.act(()=>e.start()),{disabled:busy||complete(p)}),
+    compactButton('replay','重播本句',()=>progressAction('reset'),{disabled:busy}),
     compactButton('skip','跳过本句（已掌握）',()=>progressAction('skip'),{disabled:busy}),
     compactButton('extra','加练5遍',()=>progressAction('extra'),{disabled:busy})),
    h('div',{class:'transport-secondary',role:'group','aria-label':'切换对白'},
@@ -436,8 +436,7 @@ export class Workspace {
     compactButton('next','下一句',()=>e.current===e.clip.segments.length-1&&this.continuous?void this.beginLive(false):void this.act(()=>e.select(e.current+1)),{disabled:busy||e.current===e.clip.segments.length-1&&(!this.continuous||this.nextPosition>=this.adapter.duration-100)})),
    h('span',{class:'counter','aria-label':`第 ${e.current+1} 句，共 ${e.clip.segments.length} 句`},`${e.current+1} / ${e.clip.segments.length}`),this.time));
   this.renderSettings();
-  this.extras.append(h('div',{class:'compact-actions',role:'group','aria-label':'重新练习'},compactButton('reset','重新练本句',()=>progressAction('reset'),{disabled:busy})),
-   h('div',{class:'stage-actions',role:'group','aria-label':'阶段切换'},button('进入接话',()=>void this.act(async()=>{if(!this.adapter.cueSafe||!safeCue(e.clip.segments))throw Error('接话至少需要两句互不重叠的对白，请继续识别后再完成第一阶段。');await this.toStage('cue',true);}), 'text stage-next',{'aria-label':'完成第一阶段，进入接话',title:'结束此视频的复读／跟读，进入接话',disabled:busy})));
+  this.extras.append(h('div',{class:'stage-actions',role:'group','aria-label':'阶段切换'},button('进入接话',()=>void this.act(async()=>{if(!this.adapter.cueSafe||!safeCue(e.clip.segments))throw Error('接话至少需要两句互不重叠的对白，请继续识别后再完成第一阶段。');await this.toStage('cue',true);}), 'text stage-next',{'aria-label':'完成第一阶段，进入接话',title:'结束此视频的复读／跟读，进入接话',disabled:busy})));
 
  }
  private renderSettings(){
