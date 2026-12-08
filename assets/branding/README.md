@@ -6,3 +6,9 @@
 - `ambient.png`：静态回退图；减少动态效果时保留静态画面。
 
 仅桌面构建复制到运行时 `ambient/`，普通 Chrome 扩展不携带视频。首页、记录页及桌面播放器通过 `src/ui/ambient-background.ts` 装配；视频在独立 Shadow DOM 内，不进入网站视频发现。隐藏窗口、全屏或显示原站控件时暂停。此资源不包含功能演示。
+
+## macOS 图标
+
+`macos-icon.svg` 来自 `public/favicon.svg` 的原始路径：删除铺满画布的 `app-tile`，保留中间彩色播放器及播放/暂停图案。以图案中心 (256, 265) 为基准放大 1.32 倍后居中到 (256, 256)，可见宽度约为画布的 80.4%，四周透明。
+
+`macos-icon-512.png` 用于运行中的 Dock 图标，`macos-icon-1024.png` 用于生成 ICNS。两者直接从 SVG 透明渲染；Finder 与运行中图标保持相同轮廓。页面与 Chrome 扩展继续使用原有 favicon 版本。

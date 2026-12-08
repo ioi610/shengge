@@ -11,6 +11,7 @@ await writeFile(path.join(stage,'package.json'),JSON.stringify({name:'shengge',p
 for(const file of ['main.cjs','translation-service.cjs','data-migration.cjs'])await cp(path.join(root,'desktop/standalone',file),path.join(stage,file));
 execFileSync(process.execPath,['scripts/build.mjs'],{cwd:root,env:{...process.env,SHENGGE_OUTPUT:'dist/standalone-training'},stdio:'inherit'});
 const training=path.join(root,'dist/standalone-training');
+await cp(path.join(root,'assets/branding/macos-icon-512.png'),path.join(training,'icons/macos-icon-512.png'));
 const old=path.join(release,'声格.app/Contents');
 const model=process.env.SHENGGE_MODEL_PATH||path.join(old,'Resources/training/asr/ggml-small-q5_1.bin');
 const bytes=await readFile(model);if(createHash('sha256').update(bytes).digest('hex')!=='ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb')throw Error('语音模型校验失败');
@@ -18,7 +19,7 @@ await cp(model,path.join(training,'asr/ggml-small-q5_1.bin'));
 const icons=path.join(root,'dist/standalone.iconset');await mkdir(icons,{recursive:true});
 for(const size of [16,32,128,256,512])for(const scale of [1,2]){
  const suffix=scale===2?'@2x':'';
- execFileSync('sips',['-z',String(size*scale),String(size*scale),path.join(root,'public/icons/icon-1024.png'),'--out',path.join(icons,`icon_${size}x${size}${suffix}.png`)],{stdio:'ignore'});
+ execFileSync('sips',['-z',String(size*scale),String(size*scale),path.join(root,'assets/branding/macos-icon-1024.png'),'--out',path.join(icons,`icon_${size}x${size}${suffix}.png`)],{stdio:'ignore'});
 }
 const icon=path.join(root,'dist/standalone.icns');execFileSync('iconutil',['-c','icns',icons,'-o',icon]);
 const outputs=await packager({dir:stage,name:'声格',platform:'darwin',arch:'arm64',electronVersion,electronZipDir:process.env.SHENGGE_ELECTRON_ZIP_DIR,appBundleId:'app.shengge.desktop',appVersion:desktopVersion,buildVersion:String(desktopBuild),icon,out:path.join(root,'dist/standalone-packaged'),overwrite:true,asar:false,extendInfo:{LSApplicationCategoryType:'public.app-category.education',NSMicrophoneUsageDescription:'用于声格跟读练习',NSHighResolutionCapable:true}});

@@ -49,7 +49,7 @@ app.on('second-instance',()=>{if(main){main.show();main.focus();}});
 app.whenReady().then(async()=>{
  if(migrationError)throw migrationError;
  app.setAboutPanelOptions({applicationName:'声格',applicationVersion:app.getVersion(),copyright:'视频听说练习'});
- const icon=nativeImage.createFromPath(path.join(training,'icons/icon-512.png'));if(app.dock)app.dock.setIcon(icon);
+ const icon=nativeImage.createFromPath(path.join(training,'icons/macos-icon-512.png'));if(app.dock)app.dock.setIcon(icon);
  const ses=session.defaultSession;
  ses.setPermissionRequestHandler((contents,permission,callback,details)=>callback(permission==='fullscreen'&&trusted(details.requestingUrl??contents.getURL())||permission==='clipboard-read'&&(details.requestingUrl??contents.getURL()).startsWith(origin+'/')));
  ses.setPermissionCheckHandler((contents,permission,requestingOrigin)=>permission==='fullscreen'&&trusted(requestingOrigin)||permission==='clipboard-read'&&requestingOrigin===origin);
