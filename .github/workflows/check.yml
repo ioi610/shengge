@@ -16,6 +16,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run package
+      - name: Check and package
+        run: npm run package 2>&1 | tee "$RUNNER_TEMP/shengge-check.log"
+      - name: Explain check failures
+        if: failure()
+        shell: python
+        run: |
+          import os, pathlib, re
+          log = pathlib.Path(os.environ['RUNNER_TEMP']) / 'shengge-check.log'
+          if log.exists():
+              lines = re.sub(r'\x1b\[[0-9;]*m', '', log.read_text()).splitlines()
+              selected = set()
+              for i, line in enumerate(lines):
+                  if re.search(r'not ok|error TS\d+|AssertionError|ERR_[A-Z_]+|Error:', line):
+                      selected.update(range(max(0, i - 2), min(len(lines), i + 22)))
+              excerpt = '\n'.join(lines[i] for i in sorted(selected)) if selected else '\n'.join(lines[-50:])
+              excerpt = excerpt[:12000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error title=Check failure details::' + excerpt)
       - run: npm run build:training
       - run: npm run build:ios
