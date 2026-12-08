@@ -276,3 +276,13 @@ body.desktop-ambient{background:transparent}
 .sg .compact-preferences select:hover,.sg .compact-preferences select:focus{background:transparent;box-shadow:none}
 .sg .compact-preferences select:focus-visible{outline:2px solid var(--brand-mint);outline-offset:2px}
 .sg .compact-preferences select option{background:var(--brand-panel);color:var(--ink);text-shadow:none}
+
+/* Frequent sentence actions lead; video-wide stage changes remain separate. */
+.compact-workspace .sentence-actions{display:flex;align-items:center;gap:4px}
+.compact-workspace .transport-secondary{border-left:1px solid var(--dock-rule);padding-left:8px}
+.compact-extras{flex-wrap:wrap;min-width:0}
+.stage-actions{display:flex;align-items:center;border-left:1px solid var(--dock-rule);padding-left:12px;margin-left:6px}
+.compact-workspace .button.stage-next{font-size:11px;min-height:32px;padding:5px 9px;white-space:nowrap;background:transparent;color:var(--dock-muted);border:1px solid var(--dock-rule);border-radius:7px}
+.compact-workspace .button.stage-next::after{content:'→';margin-left:6px}
+.compact-workspace .button.stage-next:hover,.compact-workspace .button.stage-next:focus-visible{color:var(--dock-accent);border-color:var(--dock-accent);background:transparent}
+@container(max-width:650px){.compact-extras{flex-basis:100%;justify-content:flex-start}.stage-actions{margin-left:auto}.compact-workspace .control-row{gap:6px}.compact-workspace .transport-secondary{padding-left:6px}.compact-workspace .sentence-actions{gap:2px}}
