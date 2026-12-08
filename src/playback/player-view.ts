@@ -2,7 +2,7 @@ import {applyBrandPalette} from '../ui/brand-palette';
 import {mountAmbientBackground} from '../ui/ambient-background';
 import {standaloneDesktop} from '../core/config';
 import {PlayerVolume} from './player-volume';
-import {formatTime,message,resolveSource,type Segment} from '../core/domain';
+import {formatTime,message,resolveSource} from '../core/domain';
 import {AudioSourceUnavailable} from './page-audio';
 import {nativeControlCSS,nativeMenuCSS,playerSurface} from './site-player';
 import type {Workspace} from '../practice/workspace';
@@ -48,7 +48,6 @@ export class DesktopPlayer{
  private workspace?:Workspace;
  private listener=()=>this.refresh();
  private lastRows='';
- private mark?:number;
  private captions=true;
  private danmaku=false;
  private bili=false;
@@ -65,7 +64,7 @@ export class DesktopPlayer{
   const syncAmbient=()=>ambient.setSuspended(this.host.hasAttribute('data-fullscreen')||this.host.hasAttribute('data-native'));
   new MutationObserver(syncAmbient).observe(this.host,{attributes:true,attributeFilter:['data-fullscreen','data-native']});
   const container=document.createElement('div');container.className='player-content';
-  container.innerHTML='<header><button class="brand" aria-label="返回视频首页"><img class="brand-mark" alt="">声格</button><form><input aria-label="视频链接" placeholder="粘贴视频链接"><button aria-label="打开视频">→</button></form><button class="records">学习记录</button></header><button class="native-return">返回声格播放器</button><main><section><div class="screen">正在打开视频…</div><div class="tools"><button data-op="play" aria-label="播放或暂停">▶</button><button data-op="sound" aria-label="静音">声音开</button><input class="volume" type="range" min="0" max="100" aria-label="播放器音量"><button data-mode="listen">复读</button><button data-mode="shadow">跟读</button><button data-mode="cue">接话</button><span class="spacer"></span><button data-op="captions" aria-label="字幕">字幕 开</button><button data-op="danmaku" aria-label="弹幕" hidden>弹幕 关</button><button data-op="file" title="导入 SRT / VTT">导入字幕</button><button data-op="mark">标记句首</button><button data-op="site">原站控件</button><button data-op="fullscreen" title="全屏 (F)" aria-pressed="false">全屏</button></div><input type="file" accept=".srt,.vtt" hidden><div class="actions"></div><div class="caption-source" hidden><span>暂无可读取字幕</span> <button data-op="generate">生成字幕</button></div><p class="notice" role="status"></p></section><aside><h2>对白</h2><ol></ol></aside></main>';
+  container.innerHTML='<header><button class="brand" aria-label="返回视频首页"><img class="brand-mark" alt="">声格</button><form><input aria-label="视频链接" placeholder="粘贴视频链接"><button aria-label="打开视频">→</button></form><button class="records">学习记录</button></header><button class="native-return">返回声格播放器</button><main><section><div class="screen">正在打开视频…</div><div class="tools"><button data-op="play" aria-label="播放或暂停">▶</button><button data-op="sound" aria-label="静音">声音开</button><input class="volume" type="range" min="0" max="100" aria-label="播放器音量"><button data-mode="listen">复读</button><button data-mode="shadow">跟读</button><button data-mode="cue">接话</button><span class="spacer"></span><button data-op="captions" aria-label="字幕">字幕 开</button><button data-op="danmaku" aria-label="弹幕" hidden>弹幕 关</button><button data-op="site">原站控件</button><button data-op="fullscreen" title="全屏 (F)" aria-pressed="false">全屏</button></div><div class="actions"></div><div class="caption-source" hidden><span>暂无可读取字幕</span> <button data-op="generate">生成字幕</button></div><p class="notice" role="status"></p></section><aside><h2>对白</h2><ol></ol></aside></main>';
   this.ui.append(container);this.ui.querySelector<HTMLImageElement>('.brand-mark')!.src=chrome.runtime.getURL('favicon.svg');this.slot=this.ui.querySelector('.screen')!;this.controls=this.ui.querySelector('.actions')!;
   document.documentElement.append(this.host);
   const rule=document.createElement('style');rule.textContent=surfaceCSS+nativeControlCSS+nativeMenuCSS;document.documentElement.append(rule);
@@ -111,19 +110,6 @@ export class DesktopPlayer{
    this.captions=p.desktopCaptions!==false;this.danmaku=p.desktopDanmaku===true;this.preferencesReady=true;this.applyPreferences();
   });
   op('generate').onclick=()=>void this.generateCaptions();
-  const file=this.ui.querySelector<HTMLInputElement>('[type=file]')!;
-  this.ui.querySelector<HTMLButtonElement>('[data-op=file]')!.onclick=()=>file.click();
-  file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!f)return;try{
-   if(f.size>2_000_000)throw Error('请选择小于 2 MB 的字幕。');
-   const {parseSubtitles}=await import('../captions/subtitle-file');await this.addLines(parseSubtitles(await f.text()));
-  }catch(e){this.note(message(e));}};
-  this.ui.querySelector<HTMLButtonElement>('[data-op=mark]')!.onclick=async()=>{
-   if(!this.video||!this.workspace)return;
-   try{const now=Math.round(this.video.currentTime*1000);
-    if(this.mark===undefined){this.mark=now;await this.video.play();}
-    else{this.video.pause();if(now-this.mark<350)throw Error('请在一句对白结束时标记句尾。');await this.addLines([...this.workspace.adapter.cues,{id:crypto.randomUUID(),revision:1,startMs:this.mark,endMs:now,source:'manual'}]);this.mark=undefined;}
-   }catch(e){this.note(message(e));}this.refresh();
-  };
   new ResizeObserver(()=>this.layout()).observe(this.slot);
   this.host.addEventListener('scroll',()=>this.layout(),{passive:true});
   window.addEventListener('resize',()=>this.layout());
@@ -148,7 +134,6 @@ export class DesktopPlayer{
    this.hideControlsTimer=window.setTimeout(()=>this.host.setAttribute('data-controls-idle',''),2300);
   }
  }
- private async addLines(lines:Segment[]){if(!this.workspace)throw Error('请先加载正片。');this.generation?.abort();await this.workspace.setDesktopLines(lines);this.note('');this.refresh();}
  private note(value:string){this.ui.querySelector('.notice')!.textContent=value;}
  private syncNativeControls(){
   if(!this.preferencesReady||!this.surface)return;
@@ -176,7 +161,7 @@ export class DesktopPlayer{
    await this.workspace.generateDesktopCaptions(controller.signal,value=>{if(!controller.signal.aborted)this.note(value);},this.captureNeeded);
    if(!controller.signal.aborted)this.note('字幕已生成');
   }catch(e){if(!controller.signal.aborted){
-   if(e instanceof AudioSourceUnavailable){this.captureNeeded=true;this.note('需要从头播放一次以读取音轨。也可以直接导入字幕。');}
+   if(e instanceof AudioSourceUnavailable){this.captureNeeded=true;this.note('需要从头播放一次以读取音轨。');}
    else this.note(message(e));
   }}
   finally{if(this.generation===controller){this.generation=undefined;if(controller.signal.aborted)this.note('');this.refresh();}}
@@ -192,7 +177,7 @@ export class DesktopPlayer{
  }
  bind(workspace:Workspace){this.workspace?.root.removeEventListener('desktop-state',this.listener);this.workspace=workspace;workspace.root.addEventListener('desktop-state',this.listener);this.lastRows='';this.applyPreferences();}
  unbind(){this.generation?.abort();this.generation=undefined;this.captureNeeded=false;this.note('');this.workspace?.root.removeEventListener('desktop-state',this.listener);this.workspace=undefined;this.refresh();}
- detach(){this.unbind();this.sound.bind();this.nativeObserver?.disconnect();this.surface?.removeAttribute('data-sg-hide-danmaku');this.surface?.removeAttribute('data-sg-captions-off');this.video=undefined;this.surface?.removeAttribute('data-sg-surface');this.surface=undefined;this.mark=undefined;this.layout();this.refresh();}
+ detach(){this.unbind();this.sound.bind();this.nativeObserver?.disconnect();this.surface?.removeAttribute('data-sg-hide-danmaku');this.surface?.removeAttribute('data-sg-captions-off');this.video=undefined;this.surface?.removeAttribute('data-sg-surface');this.surface=undefined;this.layout();this.refresh();}
  private layout(){
   document.documentElement.toggleAttribute('data-sg-player',!!this.surface&&!this.host.hasAttribute('data-native'));
   this.host.style.removeProperty('clip-path');
@@ -223,9 +208,6 @@ export class DesktopPlayer{
   source.hidden=!s||!this.captions||s.active||s.busy||s.hasCaptionText||usingNative;
   source.querySelector('span')!.textContent=this.generation?'正在生成整段字幕':s?.captionStatus??'播放时自动识别字幕';
   source.querySelector('button')!.textContent=this.generation?'取消生成':this.captureNeeded?'从头播放生成整段字幕':'生成整段字幕';
-  const mark=this.ui.querySelector<HTMLButtonElement>('[data-op=mark]')!;mark.textContent=this.mark===undefined?'标记句首':'标记句尾';
-  mark.disabled=!s||s.busy||!!s.active;
-  this.ui.querySelector<HTMLButtonElement>('[data-op=file]')!.disabled=mark.disabled;
   const play=this.ui.querySelector<HTMLButtonElement>('[data-op=play]')!;play.disabled=!s||s.busy;play.textContent=this.video?.paused===false?'Ⅱ':'▶';
   this.ui.querySelector<HTMLButtonElement>('[data-op=site]')!.hidden=location.protocol==='chrome-extension:';
   if(!s)return;
