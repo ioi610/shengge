@@ -8,7 +8,7 @@ import {recordSelectionControls} from '../records/record-selection';
 const app=document.querySelector('#app')!;
 const formal=extensionClient();let connected=false;let routeAbort=new AbortController();let route='home';let filter='all';let listOffset=0;let listCount=50;let requestGeneration=0;let importValue='';
 const content=h('main',{class:'main'});const sidebar=h('aside',{class:'sidebar'});
-const logo=h('a',{class:'brand',href:'#home','aria-label':'声格首页'},h('span',{class:'brand-symbol'},h('i'),h('i'),h('i')),text('声格'));
+const logo=h('a',{class:'brand',href:'#home','aria-label':'声格首页'},h('img',{class:'brand-symbol',src:'./favicon.svg',alt:''}),text('声格'));
 const nav=h('nav',{'aria-label':'主导航'});const footer=h('div',{class:'sidebar-footer'},button('?  使用帮助',()=>go('help'),'nav-link',{'aria-label':'使用帮助'}));
 sidebar.append(logo,nav,footer);const shell=h('div',{class:'sg app-shell'},sidebar,content);applyAppearance(shell,true);app.append(shell);
 function updateNav(){nav.replaceChildren(...([['home','↗','打开视频'],['records','▤','学习记录']] as const).map(([r,icon,label])=>{const active=route===r;return h('button',{type:'button',class:'button nav-link '+(active?'active':''),onclick:()=>go(r),'aria-current':active?'page':undefined},h('span',{class:'nav-glyph','aria-hidden':'true'},icon),text(label));}));}

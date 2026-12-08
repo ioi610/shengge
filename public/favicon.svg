@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="32" fill="#ff0000"/><g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"><path d="M39 51v26M64 34v60M89 51v26"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>声格 · 多彩播放器</title>
+<defs>
+ <linearGradient id="coral" x1="190" y1="128" x2="402" y2="282" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC277"/><stop offset="1" stop-color="#FF728D"/></linearGradient>
+ <linearGradient id="violet" x1="176" y1="380" x2="412" y2="268" gradientUnits="userSpaceOnUse"><stop stop-color="#8269F0"/><stop offset="1" stop-color="#C6A1FF"/></linearGradient>
+ <linearGradient id="mint" x1="124" y1="340" x2="210" y2="134" gradientUnits="userSpaceOnUse"><stop stop-color="#98F0C6"/><stop offset="1" stop-color="#31B9CA"/></linearGradient>
+ <clipPath id="player-shape"><path d="M180 128H332C376.183 128 412 163.817 412 208V276C412 320.183 376.183 356 332 356H228L164 400C153.4 407.3 140 399.8 140 387V345.3C115.7 331.5 100 305.6 100 276V208C100 163.817 135.817 128 180 128Z"/></clipPath>
+</defs>
+<rect id="app-tile" width="512" height="512" rx="112" fill="#151A2B"/>
+<g clip-path="url(#player-shape)">
+ <path id="warm-video" d="M90 120H422V410H90Z" fill="url(#coral)"/>
+ <path id="violet-response" d="M100 330C181 298 254 320 308 286C349 260 371 236 422 250V410H100Z" fill="url(#violet)"/>
+ <path id="mint-listening" d="M90 120H212C236 168 220 205 216 248C211 294 237 333 223 361C208 388 177 396 137 410H90Z" fill="url(#mint)"/>
+</g>
+<g id="pause" fill="#151A2B">
+ <path d="M148 184 L163 192 Q169 195 169 202V282Q169 289 163 292L148 300Q140 304.5 140 295V189Q140 179.5 148 184Z"/>
+ <path d="M190 184 L205 192 Q211 195 211 202V282Q211 289 205 292L190 300Q182 304.5 182 295V189Q182 179.5 190 184Z"/>
+</g>
+<path id="play" d="M250 180L343 234Q359 243 343 252L250 306Q234 315 234 297V189Q234 171 250 180Z" fill="#151A2B"/>
+</svg>

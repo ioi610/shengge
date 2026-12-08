@@ -18,7 +18,7 @@ await cp(model,path.join(training,'asr/ggml-small-q5_1.bin'));
 const icons=path.join(root,'dist/standalone.iconset');await mkdir(icons,{recursive:true});
 for(const size of [16,32,128,256,512])for(const scale of [1,2]){
  const suffix=scale===2?'@2x':'';
- execFileSync('sips',['-z',String(size*scale),String(size*scale),path.join(root,'public/icons/icon-128.png'),'--out',path.join(icons,`icon_${size}x${size}${suffix}.png`)],{stdio:'ignore'});
+ execFileSync('sips',['-z',String(size*scale),String(size*scale),path.join(root,'public/icons/icon-1024.png'),'--out',path.join(icons,`icon_${size}x${size}${suffix}.png`)],{stdio:'ignore'});
 }
 const icon=path.join(root,'dist/standalone.icns');execFileSync('iconutil',['-c','icns',icons,'-o',icon]);
 const outputs=await packager({dir:stage,name:'声格',platform:'darwin',arch:'arm64',electronVersion,electronZipDir:process.env.SHENGGE_ELECTRON_ZIP_DIR,appBundleId:'app.shengge.desktop',appVersion:desktopVersion,buildVersion:String(desktopBuild),icon,out:path.join(root,'dist/standalone-packaged'),overwrite:true,asar:false,extendInfo:{LSApplicationCategoryType:'public.app-category.education',NSMicrophoneUsageDescription:'用于声格跟读练习',NSHighResolutionCapable:true}});
