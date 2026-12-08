@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<title>声格 · macOS 立体镂空播放器图标</title>
+<title>声格 · 立体镂空播放器图标</title>
 <defs>
  <linearGradient id="coral" x1="190" y1="128" x2="402" y2="282" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC277"/><stop offset="1" stop-color="#FF728D"/></linearGradient>
  <linearGradient id="violet" x1="176" y1="380" x2="412" y2="268" gradientUnits="userSpaceOnUse"><stop stop-color="#8269F0"/><stop offset="1" stop-color="#C6A1FF"/></linearGradient>
