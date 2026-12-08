@@ -43,8 +43,12 @@ if(desktopTraining){
  manifest.content_scripts=[{matches:manifest.host_permissions,js:['content.js'],run_at:'document_start'}];
  await writeFile(file,JSON.stringify(manifest,null,2));
  await build({...common,entryPoints:['desktop/home.ts'],outfile:output+'/home.js'});
- await build({...common,entryPoints:['desktop/training-demo.ts'],outfile:output+'/practice.js',loader:{'.css':'text'}});
- for(const [source,name] of [['desktop/home.html','home.html'],['desktop/desktop.css','desktop.css'],['public/favicon.svg','brand.svg'],['tests/fixtures/media/cafe.jpg','cafe.jpg'],['desktop/training-demo.html','practice.html'],['desktop/training-demo.css','practice.css'],['tests/fixtures/media/cafe.mp4','cafe.mp4']])await cp(source,output+'/'+name);
+ for(const [source,name] of [['desktop/home.html','home.html'],['desktop/desktop.css','desktop.css'],['public/favicon.svg','brand.svg']])await cp(source,output+'/'+name);
+ // Keep the synthetic video only in explicitly requested QA builds.
+ if(process.env.SHENGGE_QA==='1'){
+  await build({...common,entryPoints:['desktop/training-demo.ts'],outfile:output+'/practice.js',loader:{'.css':'text'}});
+  for(const [source,name] of [['tests/fixtures/media/cafe.jpg','cafe.jpg'],['desktop/training-demo.html','practice.html'],['desktop/training-demo.css','practice.css'],['tests/fixtures/media/cafe.mp4','cafe.mp4']])await cp(source,output+'/'+name);
+ }else await writeFile(output+'/practice.html','<!doctype html><meta charset=utf-8><meta http-equiv=refresh content="0;url=home.html"><title>声格</title><a href="home.html">返回首页</a>');
 }
 if(!desktopTraining)await writeFile('dist/build-info.json',JSON.stringify({name:'声格',version,builtAt:new Date().toISOString(),extensionId,protocolVersion:1,schemaVersion:3,product:'Chrome extension',recognition:'extension worker: Whisper small q5_1, DTW, WebGPU; model downloaded on first use'},null,2));
 if(!desktopTraining)await writeFile('dist/bundle-analysis.json',JSON.stringify(graphs));

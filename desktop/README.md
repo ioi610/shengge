@@ -6,7 +6,7 @@
 | --- | --- |
 | `home.ts`、`home.html`、`desktop.css` | 桌面首页和视频入口 |
 | `training-background.ts`、`training-ready.ts` | 桌面导航、权限、媒体准备和共享扩展入口装配 |
-| `training-demo.*` | 包内示例与共享练习界面 |
+| `training-demo.*` | 仅 QA 构建使用的示例与共享练习界面（正式包不携带示例视频） |
 | `main.m`、`training-launch.html` | macOS 启动器与浏览器运行时启动 |
 | `build.mjs`、`build-training.mjs`、`version.mjs` | Mac app 装配、模型与运行时校验、桌面版本 |
 | [standalone](standalone/README.md) | 独立声格窗口、原生菜单、内部视频引擎及旧记录迁移（Mac 本机） |
