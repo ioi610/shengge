@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Client} from '../src/client';import {Request,Response} from '../src/storage';
+import {Client} from '../src/records/client';import {Request,Response} from '../src/records/storage';
 const owner=(generation:number)=>({ownerId:'owner-'+generation,generation,expiresAt:Date.now()+15000});
 test('concurrent expired writes share renewal and preserve their original requests',async()=>{
  let finish!:(r:Response)=>void;const sent:Request[]=[];

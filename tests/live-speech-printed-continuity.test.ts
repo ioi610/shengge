@@ -2,12 +2,12 @@ import test,{type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {MicVAD} from '@ricky0123/vad-web';
-import {LiveSpeech} from '../src/live-speech';
-import {VideoAdapter} from '../src/player';
-import {StreamingTurns} from '../src/turn-model';
-import {StreamingSentences} from '../src/streaming-sentences';
-import {BackgroundCaptions} from '../src/background-captions';
-import type {PendingTurn} from '../src/pending-turns';
+import {LiveSpeech} from '../src/recognition/live-speech';
+import {VideoAdapter} from '../src/playback/player';
+import {StreamingTurns} from '../src/recognition/turn-model';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import {BackgroundCaptions} from '../src/captions/background-captions';
+import type {PendingTurn} from '../src/recognition/pending-turns';
 const fixture=JSON.parse(await readFile(new URL('./fixtures/bilibili-continuous-printed-split.json',import.meta.url),'utf8'));
 const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
 class Video extends EventTarget{

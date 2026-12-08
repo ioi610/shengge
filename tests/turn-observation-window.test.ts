@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {StreamingTurns,type TurnAnalyzer,type TurnContext,type SpeakerWindow} from '../src/turn-model';
+import {StreamingTurns,type TurnAnalyzer,type TurnContext,type SpeakerWindow} from '../src/recognition/turn-model';
 const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
 for(const rate of [1,2]){
  test(`speaker observations identify shifted input windows and duplicate flushes at rate ${rate}`,async()=>{

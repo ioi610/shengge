@@ -1,5 +1,5 @@
-import {extensionClient} from '../src/client';
-import {message,resolveSource,type Clip} from '../src/domain';
+import {extensionClient} from '../src/records/client';
+import {message,resolveSource,type Clip} from '../src/core/domain';
 
 const input=document.querySelector<HTMLInputElement>('#url')!;
 const note=(s:string)=>{document.querySelector('#notice')!.textContent=s;};

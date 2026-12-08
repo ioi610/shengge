@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {capturePreparedAudio} from '../src/prepared-capture';
-import type {VideoAdapter} from '../src/player';
-import {MediaEnd} from '../src/media-end';
+import {capturePreparedAudio} from '../src/recognition/prepared-capture';
+import type {VideoAdapter} from '../src/playback/player';
+import {MediaEnd} from '../src/playback/media-end';
 
 function fixture(decodedSeconds=6){
  const prior={MediaRecorder:globalThis.MediaRecorder,MediaStream:globalThis.MediaStream,OfflineAudioContext:globalThis.OfflineAudioContext};

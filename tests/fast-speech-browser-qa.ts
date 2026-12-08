@@ -1,8 +1,8 @@
-import {TurnHost} from '../src/turn-host';
-import {RemoteTurnModel} from '../src/turn-client';
-import {LiveSpeech} from '../src/live-speech';
-import {VideoAdapter} from '../src/player';
-import {RecognitionHost} from '../src/recognition-host';
+import {TurnHost} from '../src/recognition/turn-host';
+import {RemoteTurnModel} from '../src/recognition/turn-client';
+import {LiveSpeech} from '../src/recognition/live-speech';
+import {VideoAdapter} from '../src/playback/player';
+import {RecognitionHost} from '../src/recognition/recognition-host';
 const video=document.querySelector<HTMLVideoElement>('video')!,button=document.querySelector<HTMLButtonElement>('#run')!,output=document.querySelector('#output')!;
 const select=document.querySelector<HTMLSelectElement>('#sample')!;
 const host=new RecognitionHost(()=>{const worker=new Worker('./recognition-worker.js',{type:'module'});worker.addEventListener('message',({data})=>{if(['progress','ready','error','result'].includes(data.type))document.querySelector('#recognition')!.textContent+=JSON.stringify({...data,result:data.result})+'\n';});return worker;});

@@ -1,9 +1,9 @@
-import {desktopPlayer,desktopPage} from './player-view';
-import {Workspace} from '../src/workspace';
-import {extensionClient} from '../src/client';
-import {VideoAdapter,waitForMetadata} from '../src/player';
+import {desktopPlayer,desktopPage} from '../src/playback/player-view';
+import {Workspace} from '../src/practice/workspace';
+import {extensionClient} from '../src/records/client';
+import {VideoAdapter,waitForMetadata} from '../src/playback/player';
 import {demoCues} from '../tests/fixtures/demo';
-import {message} from '../src/domain';
+import {message} from '../src/core/domain';
 
 async function openDemo(){
  const video=document.createElement('video');

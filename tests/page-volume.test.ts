@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {applyYoutubeVolume,dispatchPageVolume,validateVolumeChange} from '../src/page-volume';
+import {applyYoutubeVolume,dispatchPageVolume,validateVolumeChange} from '../src/playback/page-volume';
 test('YouTube volume uses native state and keeps a muted player muted when adjusting the slider',()=>{
  const prior={document:globalThis.document,location:globalThis.location};let volume=100,muted=true;
  const url='https://www.youtube.com/watch?v=joNO7J8609s';let src='blob:current';

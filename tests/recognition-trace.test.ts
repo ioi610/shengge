@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {RecognitionTrace,visualCheckOutcome} from '../src/recognition-trace';
-import type {Transcript} from '../src/background-captions';
+import {RecognitionTrace,visualCheckOutcome} from '../src/recognition/recognition-trace';
+import type {Transcript} from '../src/captions/background-captions';
 test('suspicious trace is bounded, emitted once, and excludes PCM and transcript fields',()=>{
  const out:any[]=[];const trace=new RecognitionTrace(1000,v=>out.push(v));
  for(let i=0;i<1000;i++){trace.frame(.5,new Float32Array([.25,-.25]),1000+i);trace.observe(Array.from({length:600},(_,j)=>({atMs:j*16,speaker:0,confidence:.8})),1000+i);trace.decision('review-rejected',{startMs:1100,endMs:1200},2000);}

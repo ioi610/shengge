@@ -1,8 +1,8 @@
-import { VideoAdapter } from '../src/player';
-import { readSubtitleCues } from '../src/subtitles';
-import { resolveSource } from '../src/domain';
+import { VideoAdapter } from '../src/playback/player';
+import { readSubtitleCues } from '../src/captions/subtitles';
+import { resolveSource } from '../src/core/domain';
 
-import {biliLines} from './platform-captions';
+import {biliLines} from '../src/captions/platform-captions';
 let catalogKey='';
 let catalog:Awaited<ReturnType<typeof biliLines>>=[];
 let catalogRequest:AbortController|undefined;

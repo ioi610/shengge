@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {StreamingTurns,TurnAnalyzer} from '../src/turn-model';import {firstSpeakerTurn,SpeakerFrame} from '../src/speaker-turns';
+import {StreamingTurns,TurnAnalyzer} from '../src/recognition/turn-model';import {firstSpeakerTurn,SpeakerFrame} from '../src/recognition/speaker-turns';
 test('a stale tail cannot anchor dialogue after a long musical gap',async()=>{
  const accepted:any[]=[];
  const model:TurnAnalyzer={dispose(){},async analyze(pcm,offset,ended){const frames:SpeakerFrame[]=Array.from({length:Math.floor(pcm.length/16/16.875)},(_,i)=>{const atMs=offset+i*16.875;return {atMs,speaker:atMs<350||atMs>=17000&&atMs<19000?0:-1,confidence:.95};});return {frames,decision:firstSpeakerTurn(frames,offset+pcm.length/16,ended)};}};

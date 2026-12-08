@@ -6,11 +6,14 @@
   "description": "声格 Chrome 扩展：多语言对白复读、跟读和接话自评",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "tsc --noEmit",
+    "check": "npm run check:structure && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "dev": "npm run build",
     "package": "npm run check && npm test && npm run build && node scripts/package.mjs && node scripts/verify-package.mjs",
-    "desktop:build": "node desktop/build.mjs"
+    "desktop:build": "node desktop/build.mjs",
+    "check:structure": "node scripts/check-structure.mjs",
+    "build:training": "node --input-type=module -e \"process.env.SHENGGE_OUTPUT='dist/desktop-training'; await import('./scripts/build.mjs')\"",
+    "build:ios": "node ios/build.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.0.287",

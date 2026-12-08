@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LivePlaybackCaptions} from '../desktop/live-playback-captions';
-import {BackgroundCaptions} from '../src/background-captions';
+import {LivePlaybackCaptions} from '../src/captions/live-playback-captions';
+import {BackgroundCaptions} from '../src/captions/background-captions';
 
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VisualTurns, sameJapaneseSpeech } from '../src/visual-turns';
+import { VisualTurns, sameJapaneseSpeech } from '../src/captions/visual-turns';
 const caption = (text: string) => ({ text, confidence: 0.99, min: 0.93 });
 const utterance = caption('しょっぱみがあってうま');
 test('two separate held frames plus contemporaneous voice close at the visible line change', () => {
@@ -160,7 +160,7 @@ test('a voiced subtitle held on the final frame closes without inventing another
 });
 
 test('short Japanese replies need a complete, independent, timed audio match',async()=>{
- const {exactShortJapaneseSpeech}=await import('../src/visual-turns');
+ const {exactShortJapaneseSpeech}=await import('../src/captions/visual-turns');
  const row={text:'なんだ。',startMs:80,endMs:550,timing:'aligned' as const,confidence:.92,words:[{text:'なん',startMs:80,endMs:320},{text:'だ',startMs:320,endMs:550}]};
  const result={language:'ja',segments:[row]};
  assert.equal(exactShortJapaneseSpeech('なんだ！',result,720),true);
@@ -172,7 +172,7 @@ test('short Japanese replies need a complete, independent, timed audio match',as
 });
 
 test('a real short reply survives punctuation timed in decoder padding only',async()=>{
- const {exactShortJapaneseSpeech}=await import('../src/visual-turns');
+ const {exactShortJapaneseSpeech}=await import('../src/captions/visual-turns');
  const row={startMs:220,endMs:900,text:'エラ!',confidence:.88868,timing:'aligned' as const,words:[
   {startMs:220,endMs:380,text:'エ'},{startMs:520,endMs:680,text:'ラ'},{startMs:740,endMs:900,text:'!'}]};
  assert.equal(exactShortJapaneseSpeech('エラ？',{language:'japanese',segments:[row]},810),true);

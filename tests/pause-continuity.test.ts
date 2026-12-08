@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {SpeechOnset} from '../src/speech-onset';
-import {StreamingSentences} from '../src/streaming-sentences';
+import {SpeechOnset} from '../src/recognition/speech-onset';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
 
 test('recent moderate voice can veto a pause but stale or sparse evidence cannot',()=>{
  const s=new SpeechOnset();

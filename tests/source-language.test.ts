@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {SourceLanguage,languageCode,languageEvidence} from '../src/source-language';
+import {SourceLanguage,languageCode,languageEvidence} from '../src/captions/source-language';
 test('a high-confidence English humming token cannot lock later Japanese speech to English',()=>{
  const s=new SourceLanguage();for(let i=0;i<10;i++)s.observe('Hmm.','english');assert.equal(s.language,undefined);
  s.observe('これはおいしいですね。','japanese');assert.equal(s.language,undefined);s.observe('一緒に食べましょう。','ja');assert.equal(s.language,'ja');

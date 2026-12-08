@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PendingTurns} from '../src/pending-turns';
-import {closedSpeakerTurns,firstSpeakerTurn,StableTurns} from '../src/speaker-turns';
+import {PendingTurns} from '../src/recognition/pending-turns';
+import {closedSpeakerTurns,firstSpeakerTurn,StableTurns} from '../src/recognition/speaker-turns';
 
 test('actual 4:58 overlapping candidates do not accumulate repeated eight-second reviews',()=>{
  const q=new PendingTurns();
@@ -42,7 +42,7 @@ test('real 6:33 model frames expose the quiet sentence before the old sound leav
 });
 
 test('moderate voice needs six advancing windows; duplicates or intermittent evidence cannot authorize it',async()=>{
- const {SpeechOnset}=await import('../src/speech-onset');
+ const {SpeechOnset}=await import('../src/recognition/speech-onset');
  const frames=(end:number,confidence=.65)=>Array.from({length:Math.floor(end/16.875)},(_,i)=>({atMs:i*16.875,speaker:i*16.875>=800&&i*16.875<1600?0:-1,confidence}));
  const s=new SpeechOnset();for(let i=0;i<110;i++)s.push(.01);
  for(let i=0;i<8;i++)s.observe(frames(2000));assert.equal(s.acousticStart(700,1700),undefined);
@@ -53,7 +53,7 @@ test('moderate voice needs six advancing windows; duplicates or intermittent evi
 });
 
 test('recent consistent windows can recover after provisional low-confidence estimates',async()=>{
- const {SpeechOnset}=await import('../src/speech-onset');
+ const {SpeechOnset}=await import('../src/recognition/speech-onset');
  const s=new SpeechOnset();for(let i=0;i<180;i++)s.push(.01);
  const observe=(n:number,confidence:number)=>s.observe(Array.from({length:Math.floor((2000+n*256)/16.875)},(_,i)=>({atMs:i*16.875,speaker:i*16.875>=800&&i*16.875<1600?0:-1,confidence})));
  for(let n=0;n<14;n++)observe(n,.4);
@@ -65,7 +65,7 @@ test('recent consistent windows can recover after provisional low-confidence est
 });
 
 test('real Chrome capture at the full-run resume position corroborates the missed reply',async()=>{
- const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/speech-onset');
+ const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/recognition/speech-onset');
  const observations=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/bilibili-eyes-resume-turns.json.gz',import.meta.url))).toString());
  const onset=new SpeechOnset();for(let i=0;i<150;i++)onset.push(.01);
  const stable=new StableTurns();let acceptedAt:number|undefined;
@@ -80,7 +80,7 @@ test('real Chrome capture at the full-run resume position corroborates the misse
 
 
 test('real capture with one uncertain window still retains the quiet reply',async()=>{
- const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/speech-onset');
+ const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/recognition/speech-onset');
  const observations=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/bilibili-eyes-resume-unstable.json.gz',import.meta.url))).toString());
  const onset=new SpeechOnset();for(let i=0;i<180;i++)onset.push(.01);
  const stable=new StableTurns();let acceptedAt:number|undefined;
@@ -103,7 +103,7 @@ test('short-turn endpoint jitter and one uncertain window do not erase the same 
 });
 
 test('real jittered capture does not wait until the ten-second window rolls away',async()=>{
- const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/speech-onset');
+ const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/recognition/speech-onset');
  const observations=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/bilibili-eyes-resume-jitter.json.gz',import.meta.url))).toString());
  const onset=new SpeechOnset();for(let i=0;i<400;i++)onset.push(.01);
  const stable=new StableTurns();let acceptedAt:number|undefined;
@@ -113,7 +113,7 @@ test('real jittered capture does not wait until the ten-second window rolls away
 
 
 test('quiet real capture still reaches candidate confirmation when no 0.6 proposal existed',async()=>{
- const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/speech-onset');
+ const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{SpeechOnset}=await import('../src/recognition/speech-onset');
  const observations=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/bilibili-eyes-resume-no-proposal.json.gz',import.meta.url))).toString());
  const onset=new SpeechOnset();for(let i=0;i<240;i++)onset.push(.01);
  const stable=new StableTurns();let acceptedAt:number|undefined;
@@ -122,7 +122,7 @@ test('quiet real capture still reaches candidate confirmation when no 0.6 propos
 });
 
 test('an isolated moderate sound after a long lead-in cannot use the nearby-reply exception',async()=>{
- const {SpeechOnset}=await import('../src/speech-onset');
+ const {SpeechOnset}=await import('../src/recognition/speech-onset');
  const s=new SpeechOnset();for(let i=0;i<400;i++)s.push(.01);
  for(let n=0;n<8;n++)s.observe(Array.from({length:Math.floor((10000+n*256)/16.875)},(_,i)=>({atMs:i*16.875,speaker:i*16.875>=8000&&i*16.875<8800?0:-1,confidence:.55})));
  assert.equal(s.acousticStart(7900,8900),undefined,'music/effects after silence still require text review');

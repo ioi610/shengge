@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {SentenceConfirmation,encodePcmWav} from '../src/sentence-confirmation';
+import test from 'node:test';import assert from 'node:assert/strict';import {SentenceConfirmation,encodePcmWav} from '../src/recognition/sentence-confirmation';
 const first={startMs:400,endMs:3900,text:'这是一个测试音频',confidence:.95};
 test('do not loop a provisional last fragment; confirm a complete sentence with stable text and following context',()=>{
  const c=new SentenceConfirmation();assert.equal(c.accept([{...first,endMs:1800,text:'这是一个'}],2000),undefined);assert.equal(c.accept([first],4500),undefined);assert.deepEqual(c.accept([first,{startMs:4300,endMs:5900,text:'下面我们',confidence:.9}],6000),first);

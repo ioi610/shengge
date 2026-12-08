@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {firstSpeakerTurn,StableTurn,SpeakerFrame} from '../src/speaker-turns';
+import test from 'node:test';import assert from 'node:assert/strict';import {firstSpeakerTurn,StableTurn,SpeakerFrame} from '../src/recognition/speaker-turns';
 const speech=(start:number,end:number,speaker:number):SpeakerFrame[]=>Array.from({length:Math.floor((end-start)/16.875)},(_,i)=>({atMs:start+i*16.875,speaker,confidence:.95}));
 test('detect another speaker without a long silent gap and exclude that reply from the loop',()=>{
  const frames=[...speech(200,1200,0),...speech(1200,1400,-1),...speech(1400,1900,1)];const turn=firstSpeakerTurn(frames,1900);assert(turn);assert.equal(turn.reason,'speaker-change');assert(turn.endMs<1400);assert(turn.startMs<250);

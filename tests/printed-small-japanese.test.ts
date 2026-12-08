@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {inflateSync} from 'node:zlib';
-import {outlinedSubtitleLine,subtitleLines} from '../src/visual-caption-reader';
+import {outlinedSubtitleLine,subtitleLines} from '../src/captions/visual-caption-reader';
 
 test('the real 00:19.5 frame retains the smaller Japanese row across its word space',async()=>{
  const bytes=inflateSync(await readFile(new URL('./fixtures/printed-small-japanese-19.5.rgba.deflate',import.meta.url)));

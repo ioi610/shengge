@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {ContextTranslation,type DialogueSession} from '../src/context-translation';
+import test from 'node:test';import assert from 'node:assert/strict';import {ContextTranslation,type DialogueSession} from '../src/translation/context-translation';
 test('each translation has isolated history, only receives the current phrase and its draft',async()=>{
  const inputs:any[]=[];let clones=0,destroyed=0;const base={clone:async()=>{clones++;return {destroy(){destroyed++;},async prompt(text:string,options:any){inputs.push({data:JSON.parse(text),options});return '{"translation":"Well done."}';}} as DialogueSession;},destroy(){},prompt:async()=>''};
  const q=new ContextTranslation({availability:async()=>'available',create:async()=>base});await q.enable('ja');assert.equal(await q.translate('お手柄','Hands-on'), 'Well done.');await q.translate('続き','Continuation');assert.equal(clones,2);assert.equal(destroyed,2);assert.deepEqual(inputs[0].data,{dialogue:'お手柄'});q.disable();

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {NativeMediaGaps} from '../src/native-media-gaps';
+import {NativeMediaGaps} from '../src/playback/native-media-gaps';
 const ranges=(pairs:number[][])=>({length:pairs.length,start:(i:number)=>pairs[i][0]/1000,end:(i:number)=>pairs[i][1]/1000});
 const real=ranges([[470694,489755.667],[489987.868,560784]]);
 test('the observed Bilibili buffered gap can be matched during a later replay only',()=>{

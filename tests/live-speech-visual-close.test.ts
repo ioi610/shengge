@@ -1,12 +1,12 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {MicVAD} from '@ricky0123/vad-web';
-import {LiveSpeech} from '../src/live-speech';
-import {VideoAdapter} from '../src/player';
-import {StreamingTurns} from '../src/turn-model';
-import {StreamingSentences} from '../src/streaming-sentences';
-import {BackgroundCaptions, type Transcript} from '../src/background-captions';
-import {VisualTurns} from '../src/visual-turns';
+import {LiveSpeech} from '../src/recognition/live-speech';
+import {VideoAdapter} from '../src/playback/player';
+import {StreamingTurns} from '../src/recognition/turn-model';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import {BackgroundCaptions, type Transcript} from '../src/captions/background-captions';
+import {VisualTurns} from '../src/captions/visual-turns';
 
 const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
 const transcript:Transcript={language:'japanese',segments:[{text:'こんにちは',startMs:0,endMs:1000,confidence:.9}]};

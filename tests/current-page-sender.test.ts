@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {currentPageSender} from '../src/current-page-sender';
-import {resolveSource} from '../src/domain';
+import {currentPageSender} from '../src/extension/current-page-sender';
+import {resolveSource} from '../src/core/domain';
 
 const oldUrl='https://www.bilibili.com/video/BV1xo4y1c7Pq/';
 const newUrl='https://www.bilibili.com/video/BV1aX4y1879h/';
@@ -25,7 +25,7 @@ test('SPA change updates actual background status, audio, ASR and storage author
   const source=resolveSource(current);return [{frameId:0,documentId:'doc',result:func.name==='readCurrentPageUrl'?current:{url:current,id:source.id,part:Number(new URL(current).searchParams.get('p')??1),cid:123,durationMs:2000,mediaSrc:'blob:current',candidates:[source.platform==='bilibili'?'https://example.bilivideo.com/upgcxcode/1/2/123/123-1-30280.m4s':'https://example.googlevideo.com/audio']}}];
  }}}});
  try{
-  await import('../src/background');
+  await import('../src/extension/background');
   const request=(m:any)=>new Promise<any>(resolve=>listener(m,sender,resolve));
   const envelope=(type:string,payload:any={},extra:any={})=>({type,payload,protocolVersion:1,dataEpoch:1,requestId:crypto.randomUUID(),...extra});
   const save=()=>request(envelope('SAVE_CLIP',{videoKey:resolveSource(current).videoKey,url:current,title:'SPA fixture',name:'test',durationMs:2000,segments:[{id:'s',revision:1,startMs:0,endMs:1000,source:'manual'}]}));

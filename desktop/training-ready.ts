@@ -1,5 +1,5 @@
-import {desktopPlayer} from './player-view';
-import {resolveSource} from '../src/domain';
+import {desktopPlayer} from '../src/playback/player-view';
+import {resolveSource} from '../src/core/domain';
 
 // The site may create or replace its player after document_idle.
 async function mountWhenReady(){
@@ -19,6 +19,6 @@ async function mountWhenReady(){
  const source=resolveSource(location.href);
  const recent=(await chrome.storage.local.get('recentVideos')).recentVideos??[];
  await chrome.storage.local.set({recentVideos:[{...source,title:document.title},...recent.filter((r:{videoKey:string})=>r.videoKey!==source.videoKey)].slice(0,12)});
- await import('../src/content');
+ await import('../src/extension/content');
 }
 void mountWhenReady();

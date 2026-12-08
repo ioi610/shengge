@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EnglishTranslation} from '../src/english-translation';
-import {pairedReferentProbe,resolvePairedReferent} from '../src/paired-referent';
+import {EnglishTranslation} from '../src/translation/english-translation';
+import {pairedReferentProbe,resolvePairedReferent} from '../src/translation/paired-referent';
 
 const source='プリントしたヤツお披露目',reference='来公开打印的照片啦',draft='Unveiling the printed guy',gloss='to print photos in public';
 

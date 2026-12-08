@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EnglishTranslation} from '../src/english-translation';
-import {chineseReferenceInput} from '../src/chinese-reference';
+import {EnglishTranslation} from '../src/translation/english-translation';
+import {chineseReferenceInput} from '../src/translation/chinese-reference';
 
 test('one contiguous predicate keeps its aspect and sentence particles',()=>{
  for(const text of ['中奖了哟','抽中了喔','看见了哟！','摔倒了呀','中獎了喲'])assert.equal(chineseReferenceInput(text),text);

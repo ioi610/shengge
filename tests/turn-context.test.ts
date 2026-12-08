@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {StreamingTurns,type TurnAnalyzer,type TurnContext} from '../src/turn-model';
-import {firstSpeakerTurn,type SpeakerFrame} from '../src/speaker-turns';
+import {StreamingTurns,type TurnAnalyzer,type TurnContext} from '../src/recognition/turn-model';
+import {firstSpeakerTurn,type SpeakerFrame} from '../src/recognition/speaker-turns';
 const tick=()=>new Promise<void>(r=>setImmediate(r));
 const context=():TurnContext=>({samples:new Float32Array(64*512).fill(.1),times:Array.from({length:64},(_,i)=>10000+(i+1)*32),origin:10000,endMs:12048,rate:1});
 

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {SpeechOnset} from '../src/speech-onset';
+import {SpeechOnset} from '../src/recognition/speech-onset';
 const frames=(voice:(ms:number)=>boolean,confidence=.95)=>Array.from({length:350},(_,i)=>({atMs:i*16.875,speaker:voice(i*16.875)?0:-1,confidence}));
 test('a padded acoustic start preserves a weak opening instead of rejecting all later clear words',()=>{
  const s=new SpeechOnset();for(let i=0;i<150;i++)s.push(i*32>=1800&&i*32<3000?.95:0);
@@ -25,7 +25,7 @@ test('a late inference result must not extend the previous sentence across a pau
 });
 
 test('captured Bilibili evidence retains nearby fast dialogue and reviews unsupported remote candidates',async()=>{
- const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{StreamingSentences}=await import('../src/streaming-sentences');
+ const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{StreamingSentences}=await import('../src/recognition/streaming-sentences');
  const examples=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/bilibili-acoustic-evidence.json.gz',import.meta.url))).toString());
  for(const example of examples){
   assert.equal(example.oldAccepted,null,'the retained pre-fix decision rejected this real audio');
@@ -54,7 +54,7 @@ test('two fresh agreeing windows retain voice despite earlier provisional negati
 });
 
 test('a confirmed strong core retains the weak first word from its overlapping original candidate',async()=>{
- const {StreamingSentences}=await import('../src/streaming-sentences');
+ const {StreamingSentences}=await import('../src/recognition/streaming-sentences');
  const s=new StreamingSentences(0,()=>{},e=>{throw e},async()=>({}),undefined,true);
  for(let i=0;i<150;i++)s.push(new Float32Array(512),(i+1)*32,.02);
  const voice=frames(ms=>ms>=1800&&ms<2600);s.observeSpeech(voice);s.observeSpeech(voice);
@@ -65,7 +65,7 @@ test('a confirmed strong core retains the weak first word from its overlapping o
 });
 
 test('primary and focused contexts cannot count as two independent witnesses for each other',async()=>{
- const {StreamingSentences}=await import('../src/streaming-sentences');
+ const {StreamingSentences}=await import('../src/recognition/streaming-sentences');
  const s=new StreamingSentences(0,()=>{},e=>{throw e},async()=>({}),undefined,true);
  for(let i=0;i<150;i++)s.push(new Float32Array(512),(i+1)*32,.01);
  const voice=frames(ms=>ms>=1000&&ms<1800),turn={startMs:900,endMs:1900};

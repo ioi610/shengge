@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CapturedFrames} from '../src/captured-frames';
+import {CapturedFrames} from '../src/recognition/captured-frames';
 
 test('burst delivery preserves the duration of a short utterance on the PCM clock',async()=>{
  let media=1000;const seen:number[]=[];

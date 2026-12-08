@@ -1,4 +1,4 @@
-import {Workspace} from '../src/workspace';import {VideoAdapter,waitForMetadata} from '../src/player';import {Client} from '../src/client';import {Repository} from '../src/storage';import {RecognitionHost} from '../src/recognition-host';import {TurnHost} from '../src/turn-host';import {RemoteTurnModel} from '../src/turn-client';
+import {Workspace} from '../src/practice/workspace';import {VideoAdapter,waitForMetadata} from '../src/playback/player';import {Client} from '../src/records/client';import {Repository} from '../src/records/storage';import {RecognitionHost} from '../src/recognition/recognition-host';import {TurnHost} from '../src/recognition/turn-host';import {RemoteTurnModel} from '../src/recognition/turn-client';
 const area=document.querySelector('#work')!,out=document.querySelector('#output')!,button=document.querySelector<HTMLButtonElement>('#setup')!;
 button.onclick=async()=>{
  button.disabled=true;const video=document.createElement('video');video.src='./sintel.mp4';video.preload='auto';area.append(video);await waitForMetadata(video,new AbortController().signal);

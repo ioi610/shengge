@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {printedLetterMinimum} from '../src/visual-caption-reader';
-import {VisualTurns} from '../src/visual-turns';
+import {printedLetterMinimum} from '../src/captions/visual-caption-reader';
+import {VisualTurns} from '../src/captions/visual-turns';
 
 test('low-confidence singing separators do not discard otherwise legible Japanese letters',()=>{
  const text='す・き・や～きなんかすごくおいしい予～感～';

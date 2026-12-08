@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {StreamingSentences} from '../src/streaming-sentences';
-import {streamingTranscriptSegments} from '../src/transcript-segments';
-import {encodePcmWav} from '../src/sentence-confirmation';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import {streamingTranscriptSegments} from '../src/recognition/transcript-segments';
+import {encodePcmWav} from '../src/recognition/sentence-confirmation';
 
 test('split multiple sentences within one recognizer row using timed words',()=>{
  const segments=streamingTranscriptSegments([{start:0,end:5,text:'Hello. How are you?',words:[{word:'Hello',start:.3,end:1,probability:.9},{word:'.',start:1,end:1,probability:.9},{word:' How are you',start:1.4,end:3,probability:.9},{word:'?',start:3,end:3,probability:.9}]}],5000);

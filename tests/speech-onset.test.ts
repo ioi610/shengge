@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SpeechOnset} from '../src/speech-onset';
+import {SpeechOnset} from '../src/recognition/speech-onset';
 function fixture(isVoice:(ms:number)=>boolean,vad:(ms:number)=>number=(ms:number)=>isVoice(ms)? .95:.02){
  const onset=new SpeechOnset();for(let i=0;i<300;i++)onset.push(vad(i*32));
  const frames=Array.from({length:570},(_,i)=>({atMs:i*16.875,speaker:isVoice(i*16.875)?0:-1,confidence:.95}));
@@ -28,7 +28,7 @@ test('stable high-confidence timed words and strong VAD retain a shout missed by
 });
 
 test('audio-aligned onset rejects silent PCM and only pads the actual word anchor',async()=>{
- const {alignedSpeechOnset}=await import('../src/speech-onset');
+ const {alignedSpeechOnset}=await import('../src/recognition/speech-onset');
  assert.equal(alignedSpeechOnset(new Float32Array(48000),1000,2000),undefined);
  const samples=new Float32Array(48000);samples.fill(.05,16000,32000);assert.equal(alignedSpeechOnset(samples,1000,2000),800);
 });

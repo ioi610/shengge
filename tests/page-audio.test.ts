@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {allowedAudioUrl,validatePageAudio,readPageAudio,dispatchPageAudio,AudioSourceUnavailable} from '../src/page-audio';
+import test from 'node:test';import assert from 'node:assert/strict';import {allowedAudioUrl,validatePageAudio,readPageAudio,dispatchPageAudio,AudioSourceUnavailable} from '../src/playback/page-audio';
 const url='https://www.bilibili.com/video/BV1xo4y1c7Pq/';
 const data={url,id:'BV1xo4y1c7Pq',part:1,cid:123,durationMs:630764,candidates:['https://upos.example.bilivideo.com/upgcxcode/1/2/123/123-1-30280.m4s?token=example'],mediaSrc:'blob:video'};
 test('page audio is restricted to the platform media host and HTTPS without credentials',()=>{

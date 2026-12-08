@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {verifiedModel} from '../src/recognition-model';
-import {decodeRecognitionWav} from '../src/recognition-audio';
-import {RecognitionHost} from '../src/recognition-host';
+import {verifiedModel} from '../src/recognition/recognition-model';
+import {decodeRecognitionWav} from '../src/recognition/recognition-audio';
+import {RecognitionHost} from '../src/recognition/recognition-host';
 
 function mockCaches(t:import('node:test').TestContext,value:CacheStorage){const prior=Object.getOwnPropertyDescriptor(globalThis,'caches');Object.defineProperty(globalThis,'caches',{value,configurable:true});t.after(()=>{if(prior)Object.defineProperty(globalThis,'caches',prior);else Reflect.deleteProperty(globalThis,'caches');});}
 
@@ -56,7 +56,7 @@ test('music result does not silently retry with another language',()=>{
  try{host.request('prepare',{},'tab');worker.emit({type:'memory',buffer:new SharedArrayBuffer(4),pointer:0});worker.emit({type:'ready'});const {id}=host.request('submit',{audio:btoa('audio'),durationMs:2000,language:'japanese'},'tab') as {id:string};assert.equal(worker.messages.at(-1).language,'japanese');worker.emit({type:'result',id,result:{language:'auto',segments:[]}});assert.equal(worker.messages.filter(m=>m.type==='run').length,1);assert.deepEqual((host.request('status',{id},'tab') as any).result.segments,[]);}finally{host.dispose();}
 });
 
-import {prepareRecognition,preparationMessage} from '../src/recognition-ready';
+import {prepareRecognition,preparationMessage} from '../src/recognition/recognition-ready';
 test('cached ready model does not poll or show a download',async()=>{
  const calls:string[]=[];await prepareRecognition(async action=>{calls.push(action);return {streaming:true,state:'ready'};},new AbortController().signal,()=>assert.fail('cached ready model must start directly'));assert.deepEqual(calls,['prepare']);
 });

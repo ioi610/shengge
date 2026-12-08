@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {CaptionLanguageEvidence,completeCaptionRow,type CaptionEvidenceRange} from '../src/caption-language-evidence';
-import type {Transcript} from '../src/background-captions';import {SourceLanguage} from '../src/source-language';
+import {CaptionLanguageEvidence,completeCaptionRow,type CaptionEvidenceRange} from '../src/captions/caption-language-evidence';
+import type {Transcript} from '../src/captions/background-captions';import {SourceLanguage} from '../src/captions/source-language';
 const range:CaptionEvidenceRange={start:0,end:2000,audioEnd:2160,mediaStartMs:10000,rate:1};
 const row=(text:string,startMs=300,endMs=1000)=>({startMs,endMs,text,confidence:.7,timing:'aligned' as const,words:[{startMs,endMs,text}]});
 test('real held decode supplies one short vote; replaying its rolling audio cannot confirm language',async()=>{

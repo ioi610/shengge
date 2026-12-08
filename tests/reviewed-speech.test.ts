@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ReviewedSpeech} from '../src/reviewed-speech';
-import {PendingTurns} from '../src/pending-turns';
-import {SpeechOnset} from '../src/speech-onset';
-import {StreamingSentences} from '../src/streaming-sentences';
+import {ReviewedSpeech} from '../src/recognition/reviewed-speech';
+import {PendingTurns} from '../src/recognition/pending-turns';
+import {SpeechOnset} from '../src/recognition/speech-onset';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
 
 const frames=(from:number,to:number)=>Array.from({length:to-from+1},(_,i)=>from+i);
 const noText={language:'japanese',segments:[]};

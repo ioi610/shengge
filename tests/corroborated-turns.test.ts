@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {CorroboratedTurns} from '../src/corroborated-turns';
+import {CorroboratedTurns} from '../src/recognition/corroborated-turns';
 const observation=(end:number,confidence=.9,speaker=0)=>Array.from({length:Math.floor(end/32)},(_,i)=>({atMs:i*32,speaker:i>=30&&i<55?speaker:-1,confidence}));
 test('transient single-window voice, duplicates, overlap and moderate music do not create retained turns',()=>{
  for(const [confidence,speaker] of [[.7,0],[.95,-2],[.95,-1]]){const t=new CorroboratedTurns();for(let n=0;n<10;n++)assert.deepEqual(t.observe(observation(2000+n*256,confidence,speaker),2000+n*256),[]);}
@@ -13,7 +13,7 @@ test('corroborated evidence survives later uncertainty, respects rejection and e
  const stale=new CorroboratedTurns();stale.observe(observation(2000),2000);stale.observe(observation(2300),2300);assert.deepEqual(stale.observe(observation(5000,.4),5000),[],'do not revive a stale sentence after several seconds');
 });
 test('legacy long-lead 6:33 proposal remains available for review instead of bypassing the music guard',async()=>{
- const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{StreamingSentences}=await import('../src/streaming-sentences');
+ const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib'),{StreamingSentences}=await import('../src/recognition/streaming-sentences');
  const run=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/bilibili-eyes-fixed-context.json.gz',import.meta.url))).toString());
  const t=new CorroboratedTurns(),s=new StreamingSentences(run.origin*1000,()=>{},e=>{throw e},async()=>{throw Error('no text review on acoustic path')},undefined,true);let frame=0;let found:any;
  for(const r of run.rows){

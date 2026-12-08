@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {corroborateKana,hasIsolatedKana,corroborateKanaGlyph,hasUncertainKanaGlyph} from '../src/visual-kana';
+import {corroborateKana,hasIsolatedKana,corroborateKanaGlyph,hasUncertainKanaGlyph} from '../src/captions/visual-kana';
 test('a raw reading can restore an isolated kana misread in the cleaned frame',()=>{
  const primary='あんまり変ねらなかったよ', raw='あんまり変わらなかったよ';
  assert.equal(hasIsolatedKana(primary),true);

@@ -1,5 +1,5 @@
-import {createClip, cueFingerprint, formatTime, message, questionsFor, resolveSource, splitCues, type Question, type Segment} from '../src/domain';
-import {promptEnd} from '../src/training-flow';
+import {createClip, cueFingerprint, formatTime, message, questionsFor, resolveSource, splitCues, type Question, type Segment} from '../src/core/domain';
+import {promptEnd} from '../src/practice/training-flow';
 import {demoCues} from '../tests/fixtures/demo';
 
 type Phase='watch'|'prompt'|'wait'|'answer'|'rate'|'done'|'retry';

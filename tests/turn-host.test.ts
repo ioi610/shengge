@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {TurnHost} from '../src/turn-host';
+import test from 'node:test';import assert from 'node:assert/strict';import {TurnHost} from '../src/recognition/turn-host';
 class FakeWorker {onmessage?:({data}:{data:any})=>void;onerror?:()=>void;messages:any[]=[];terminated=false;postMessage(m:any){this.messages.push(m);}terminate(){this.terminated=true;}emit(data:any){this.onmessage?.({data});}}
 const payload=()=>({samples:btoa('\0'.repeat(64000)),offsetMs:0,ended:false});
 test('speaker worker isolates cancelled documents and bounds queued audio',async()=>{

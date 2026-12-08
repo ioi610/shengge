@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import {localMediaKey,isLocalMediaKey} from '../src/local-media';
-import {Repository,fresh,execute,Request,Authority} from '../src/storage';
-import {uid} from '../src/domain';
+import {localMediaKey,isLocalMediaKey} from '../src/playback/local-media';
+import {Repository,fresh,execute,Request,Authority} from '../src/records/storage';
+import {uid} from '../src/core/domain';
 
 const key='local-file:'+'a'.repeat(64);
 const authority:Authority={binding:'local-session',controller:true,videoKey:key};

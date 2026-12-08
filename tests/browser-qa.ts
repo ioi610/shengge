@@ -1,16 +1,16 @@
-import {RecognitionHost} from '../src/recognition-host';
-import {prepareRecognition} from '../src/recognition-ready';
-import {Repository, Request} from '../src/storage';
-import {Client} from '../src/client';
-import {createClip, uid, Clip, Segment} from '../src/domain';
-import {Engine} from '../src/engine';
-import {VideoAdapter} from '../src/player';
-import {Workspace} from '../src/workspace';
+import {RecognitionHost} from '../src/recognition/recognition-host';
+import {prepareRecognition} from '../src/recognition/recognition-ready';
+import {Repository, Request} from '../src/records/storage';
+import {Client} from '../src/records/client';
+import {createClip, uid, Clip, Segment} from '../src/core/domain';
+import {Engine} from '../src/practice/engine';
+import {VideoAdapter} from '../src/playback/player';
+import {Workspace} from '../src/practice/workspace';
 import {demoCues} from './fixtures/demo';
-import {applyAppearance} from '../src/theme';
-import {h,button} from '../src/dom';
-import {preferredSubtitleTrack,readableSubtitleTracks} from '../src/subtitles';
-import {subtitleControls} from '../src/subtitle-controls';
+import {applyAppearance} from '../src/ui/theme';
+import {h,button} from '../src/ui/dom';
+import {preferredSubtitleTrack,readableSubtitleTracks} from '../src/captions/subtitles';
+import {subtitleControls} from '../src/captions/subtitle-controls';
 const out=document.querySelector('#output')!;
 const report:(Record<string,unknown>)[]=[];
 function log(name:string,data:Record<string,unknown>){const prior=report.findIndex(row=>row.name===name);if(prior>=0)report[prior]={name,...data};else report.push({name,...data});out.textContent=JSON.stringify({browser:navigator.userAgent,at:new Date().toISOString(),results:report},null,2);}

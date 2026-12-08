@@ -1,5 +1,5 @@
-import '../src/background';
-import {resolveSource} from '../src/domain';
+import '../src/extension/background';
+import {resolveSource} from '../src/core/domain';
 
 const chunks=new Map<number,{id:string,parts:Map<number,string>,saving:boolean}>();
 async function importHistory(id:number,url:URL){

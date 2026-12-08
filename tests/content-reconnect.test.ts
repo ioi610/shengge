@@ -1,11 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';import {runInNewContext} from 'node:vm';
-import {resolveSource} from '../src/domain';
+import {resolveSource} from '../src/core/domain';
 
 // Execute the real content controller; replace only its UI/storage boundaries.
 const names:Record<string,string[]>={
- './printed-language-history':['priorPrintedLines'],'./config':['BUILD_VERSION','desktopTraining'],'../desktop/platform-captions':['biliLines'],'../desktop/player-view':['desktopPlayer','DesktopDock','desktopPage'],'./player-dock':['PlayerDock'],'./client':['extensionClient'],'./backend-status':['verifyBackend'],'./domain':['message','resolveSource'],'./player':['VideoAdapter'],'./workspace':['Workspace'],'./dom':['button','h','status','text'],'./subtitles':['preferredSubtitleTrack','readableSubtitleTracks'],'./subtitle-controls':['subtitleControls'],'./theme':['applyAppearance'],
+ '../captions/printed-language-history':['priorPrintedLines'],'../core/config':['BUILD_VERSION','desktopTraining'],'../captions/platform-captions':['biliLines'],'../playback/player-view':['desktopPlayer','DesktopDock','desktopPage'],'../playback/player-dock':['PlayerDock'],'../records/client':['extensionClient'],'./backend-status':['verifyBackend'],'../core/domain':['message','resolveSource'],'../playback/player':['VideoAdapter'],'../practice/workspace':['Workspace'],'../ui/dom':['button','h','status','text'],'../captions/subtitles':['preferredSubtitleTrack','readableSubtitleTracks'],'../captions/subtitle-controls':['subtitleControls'],'../ui/theme':['applyAppearance'],
 };
-const bundled=build({entryPoints:[new URL('../src/content.ts',import.meta.url).pathname],bundle:true,write:false,format:'iife',plugins:[{name:'content-boundaries',setup(b){
+const bundled=build({entryPoints:[new URL('../src/extension/content.ts',import.meta.url).pathname],bundle:true,write:false,format:'iife',plugins:[{name:'content-boundaries',setup(b){
  b.onResolve({filter:/^\.{1,2}\//},args=>({path:args.path,namespace:'boundary'}));
  b.onLoad({filter:/.*/,namespace:'boundary'},args=>({contents:args.path.endsWith('.css')?'export default ""':names[args.path].map(name=>`export const ${name}=globalThis.__contentDeps[${JSON.stringify(args.path)}].${name};`).join('\n'),loader:'js'}));
 }}]}).then(r=>r.outputFiles[0].text);
@@ -40,14 +40,14 @@ async function setup(t:import('node:test').TestContext){
  const clip={id:'interrupted-clip',videoKey:resolveSource(location.href).videoKey,durationMs:630000,settings:{targetDefault:2},current:1,segments:[{id:'one'},{id:'two'}],progress:{two:{count:1,target:2}}};
  let getRecord:()=>Promise<any>=async()=>structuredClone(clip),release:()=>Promise<void>=async()=>{};
  const deps:any={
-  './config':{BUILD_VERSION:'test'},'../desktop/platform-captions':{},'../desktop/player-view':{},'./printed-language-history':{priorPrintedLines:()=>[]},'./backend-status':{verifyBackend:()=>{}},'./domain':{resolveSource,message:(e:Error)=>e.message},
-  './theme':{applyAppearance:()=>{}},'./subtitles':{readableSubtitleTracks:()=>[],preferredSubtitleTrack:()=>undefined},'./subtitle-controls':{subtitleControls:()=>h('subtitles')},
-  './dom':{h,text:(s:string)=>{const e=h('text');e.label=s;return e;},button:(s:string,run:()=>void)=>{const e=h('button');e.label=s;(e as any).run=run;return e;},status:(s:string,action?:{label:string;run:()=>void})=>{const e=h('status');e.label=s;if(action){const b=h('button');b.label=action.label;b.addEventListener('click',action.run);e.append(b);}return e;}},
-  './client':{extensionClient:()=>{const c:any={clip:undefined,hello:async()=>{},call:async(type:string,payload:any,id?:string)=>{requests.push({type,payload,id});return type==='GET_RECORD'?getRecord():{clips:[structuredClone(clip)]};},dispose:()=>release()};clients.push(c);return c;}},
-  './player-dock':{PlayerDock:class {constructor(readonly video:Video,host:Element){video.parentElement!.append(host);docks.push(this);}setActive(){}dispose(){}}},
-  './player':{VideoAdapter:class {identity:string;initialDuration:number;disposed=false;constructor(readonly video:Video,readonly videoKey:string,_cues:any,readonly validate:()=>boolean){this.identity=video.currentSrc;this.initialDuration=video.duration;}
+  '../core/config':{BUILD_VERSION:'test'},'../captions/platform-captions':{},'../playback/player-view':{},'../captions/printed-language-history':{priorPrintedLines:()=>[]},'./backend-status':{verifyBackend:()=>{}},'../core/domain':{resolveSource,message:(e:Error)=>e.message},
+  '../ui/theme':{applyAppearance:()=>{}},'../captions/subtitles':{readableSubtitleTracks:()=>[],preferredSubtitleTrack:()=>undefined},'../captions/subtitle-controls':{subtitleControls:()=>h('subtitles')},
+  '../ui/dom':{h,text:(s:string)=>{const e=h('text');e.label=s;return e;},button:(s:string,run:()=>void)=>{const e=h('button');e.label=s;(e as any).run=run;return e;},status:(s:string,action?:{label:string;run:()=>void})=>{const e=h('status');e.label=s;if(action){const b=h('button');b.label=action.label;b.addEventListener('click',action.run);e.append(b);}return e;}},
+  '../records/client':{extensionClient:()=>{const c:any={clip:undefined,hello:async()=>{},call:async(type:string,payload:any,id?:string)=>{requests.push({type,payload,id});return type==='GET_RECORD'?getRecord():{clips:[structuredClone(clip)]};},dispose:()=>release()};clients.push(c);return c;}},
+  '../playback/player-dock':{PlayerDock:class {constructor(readonly video:Video,host:Element){video.parentElement!.append(host);docks.push(this);}setActive(){}dispose(){}}},
+  '../playback/player':{VideoAdapter:class {identity:string;initialDuration:number;disposed=false;constructor(readonly video:Video,readonly videoKey:string,_cues:any,readonly validate:()=>boolean){this.identity=video.currentSrc;this.initialDuration=video.duration;}
    get duration(){return this.video.duration*1000;}get valid(){return !this.disposed&&this.video.isConnected&&this.validate()&&this.video.currentSrc===this.identity&&Math.abs(this.video.duration-this.initialDuration)<1;}pause(){this.video.pause();}dispose(){this.disposed=true;this.pause();}}},
-  './workspace':{Workspace:class {root=h('workspace');disposed=false;resumed:any;restarted=0;hard=0;constructor(readonly adapter:any,readonly client:any,readonly options:any){workspaces.push(this);}dispose(){this.disposed=true;this.adapter.pause();}async resume(value:any){this.resumed=value;this.client.clip=value;}async retryHard(){this.hard++;}async restart(){this.restarted++;}}},
+  '../practice/workspace':{Workspace:class {root=h('workspace');disposed=false;resumed:any;restarted=0;hard=0;constructor(readonly adapter:any,readonly client:any,readonly options:any){workspaces.push(this);}dispose(){this.disposed=true;this.adapter.pause();}async resume(value:any){this.resumed=value;this.client.clip=value;}async retryHard(){this.hard++;}async restart(){this.restarted++;}}},
  };
  const window:any={open:()=>{}};
  const context:any={__contentDeps:deps,window,location,URLSearchParams,console,Date:class extends Date{static now(){return now;}},

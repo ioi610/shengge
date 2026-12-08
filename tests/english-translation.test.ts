@@ -1,8 +1,8 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {EnglishTranslation} from '../src/english-translation';
+import test from 'node:test';import assert from 'node:assert/strict';import {EnglishTranslation} from '../src/translation/english-translation';
 import {readFile} from 'node:fs/promises';
-import {printedStarRating} from '../src/printed-star-rating';
-import {pairedSpeakerNumber} from '../src/english-translation';
-import {pairedPrizeReaction} from '../src/english-translation';
+import {printedStarRating} from '../src/translation/printed-star-rating';
+import {pairedSpeakerNumber} from '../src/translation/english-translation';
+import {pairedPrizeReaction} from '../src/translation/english-translation';
 
 test('the paired prize reaction repairs the hit sense without guessing its subject',async()=>{
  const q=new EnglishTranslation({availability:async()=>'unavailable',create:async()=>({destroy(){},translate:async()=> 'Wow, that was a great hit'})});
@@ -185,7 +185,7 @@ test('an optional model starting slowly does not withhold the ready English subt
 });
 
 test('an aligned printed translation preserves a missing predicate before an infinitive',async()=>{
- const {choosePairedTranslation}=await import('../src/english-translation');
+ const {choosePairedTranslation}=await import('../src/translation/english-translation');
  const gloss='It seems that it was very natural to pretend to be cute just now.';
  assert.equal(choosePairedTranslation('It seems to be cute just now.',"It's kind of like nature now",gloss),gloss);
  assert.equal(choosePairedTranslation('I want to go.','Go.','They want to go.'),'I want to go.');
@@ -193,7 +193,7 @@ test('an aligned printed translation preserves a missing predicate before an inf
 });
 
 test('an invitation requires independent Japanese and Chinese evidence from the same line',async()=>{
- const {pairedInvitation}=await import('../src/english-translation');
+ const {pairedInvitation}=await import('../src/translation/english-translation');
  const gloss="Let's have lunch together";
  assert.equal(pairedInvitation('お昼ごはん一緒に食べない','午饭我们一起吃吧',gloss),gloss);
  assert.equal(pairedInvitation('一緒に行きませんか','要不要一起去','Shall we go together?'),'Shall we go together?');
@@ -228,7 +228,7 @@ test('same-frame encouragement disambiguates standalone よし while a reed rema
 });
 
 test('a paired short prohibition retains its polarity and the object-specific verb',async()=>{
- const {pairedProhibition}=await import('../src/english-translation');
+ const {pairedProhibition}=await import('../src/translation/english-translation');
  assert.equal(pairedProhibition('かけるな','不许加',"Don't call",'Not allowed to add'),"Don't add.");
  assert.equal(pairedProhibition('かけるな','别打电话',"Don't add","Don't call"),"Don't call.");
  assert.equal(pairedProhibition('かけるな','不许加',"Don't call your friend",'Not allowed to add'),undefined);

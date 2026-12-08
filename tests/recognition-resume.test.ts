@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {waitForStableMedia,captureDiscontinuity,smallForwardCorrection} from '../src/recognition-resume';
-import {CapturedFrames} from '../src/captured-frames';
+import {waitForStableMedia,captureDiscontinuity,smallForwardCorrection} from '../src/recognition/recognition-resume';
+import {CapturedFrames} from '../src/recognition/captured-frames';
 class Media extends EventTarget {readyState=2;seeking=true;error:unknown=null;}
 test('buffer/seek recovery waits for usable audio and needs no manual continue',async()=>{
  const v=new Media();let resumed=false;const p=waitForStableMedia(v as unknown as HTMLMediaElement,new AbortController().signal).then(()=>resumed=true);

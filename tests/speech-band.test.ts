@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {speechBand} from '../src/speech-band';
-import {CorroboratedTurns} from '../src/corroborated-turns';
-import {StreamingSentences} from '../src/streaming-sentences';
+import {speechBand} from '../src/recognition/speech-band';
+import {CorroboratedTurns} from '../src/recognition/corroborated-turns';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
 
 test('detector filtering attenuates low rumble without changing captured audio',()=>{
  const tone=(hz:number)=>Float32Array.from({length:16000},(_,i)=>Math.sin(2*Math.PI*hz*i/16000)*.2);

@@ -1,4 +1,4 @@
-import {RECOGNITION_MODEL} from '../src/recognition-model';
+import {RECOGNITION_MODEL} from '../src/recognition/recognition-model';
 const output=document.querySelector('#output')!,button=document.querySelector<HTMLButtonElement>('#run')!,repeat=document.querySelector<HTMLButtonElement>('#repeat')!;
 let worker:Worker|undefined;let shared:Int32Array|undefined;let file='recognition.wav';
 function log(value:any){output.textContent+='\n'+JSON.stringify(value,null,2);}

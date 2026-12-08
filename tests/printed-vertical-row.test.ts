@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
-import {subtitleLines} from '../src/visual-caption-reader';
+import {subtitleLines} from '../src/captions/visual-caption-reader';
 const samples=JSON.parse(readFileSync(new URL('./fixtures/printed-vertical-rows.json',import.meta.url),'utf8')).cases;
 const pixels=(sample:any)=>({width:sample.width,height:sample.height,data:new Uint8ClampedArray(inflateSync(readFileSync(new URL('./fixtures/'+sample.pixels,import.meta.url))))}) as ImageData;
 for(const sample of samples){

@@ -1,5 +1,5 @@
-import {LiveSpeech} from '../src/live-speech';
-import {VideoAdapter} from '../src/player';
+import {LiveSpeech} from '../src/recognition/live-speech';
+import {VideoAdapter} from '../src/playback/player';
 const button=document.querySelector<HTMLButtonElement>('#run')!,output=document.querySelector('#output')!,video=document.querySelector<HTMLVideoElement>('video')!;
 button.onclick=async()=>{
  button.disabled=true;const events:any[]=[];let speech:LiveSpeech|undefined;

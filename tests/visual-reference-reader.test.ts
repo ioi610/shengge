@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';import {inflateSync} from 'node:zlib';
-import {VisualCaptionReader} from '../src/visual-caption-reader';
+import {VisualCaptionReader} from '../src/captions/visual-caption-reader';
 
 async function fixture(){return JSON.parse(await readFile(new URL('./fixtures/printed-reference-openings.json',import.meta.url),'utf8'));}
 function readerFor(t:import('node:test').TestContext){

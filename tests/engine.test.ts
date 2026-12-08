@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Engine} from '../src/engine';import {Client} from '../src/client';import {createClip,uid} from '../src/domain';import {execute,fresh,Request,Response} from '../src/storage';import type {VideoAdapter} from '../src/player';
+import {Engine} from '../src/practice/engine';import {Client} from '../src/records/client';import {createClip,uid} from '../src/core/domain';import {execute,fresh,Request,Response} from '../src/records/storage';import type {VideoAdapter} from '../src/playback/player';
 let clock=1000;let frames=new Map<number,FrameRequestCallback>();let nextFrame=1;
 Object.defineProperty(globalThis,'performance',{value:{now:()=>clock},configurable:true});
 Object.assign(globalThis,{window:new EventTarget(),document:Object.assign(new EventTarget(),{hidden:false}),requestAnimationFrame:(fn:FrameRequestCallback)=>{frames.set(nextFrame,fn);return nextFrame++;},cancelAnimationFrame:(id:number)=>frames.delete(id)});
@@ -256,7 +256,7 @@ test('delayed prompt, answer and preview ranges do not enter repetition recovery
 });
 
 async function gapPlayback(observed=true,endMs=3694){
- const {NativeMediaGaps}=await import('../src/native-media-gaps');const f=await setup(2),gaps=new NativeMediaGaps();
+ const {NativeMediaGaps}=await import('../src/playback/native-media-gaps');const f=await setup(2),gaps=new NativeMediaGaps();
  // Original site evidence, translated by the replay start at 487.052 s.
  const ranges={length:2,start:(i:number)=>i===0?0:2.935868,end:(i:number)=>i===0?2.703667:5};
  if(observed)gaps.observe(ranges,2241,2935.868);
@@ -297,7 +297,7 @@ for(const action of ['unknown','paused','beyond-end','other-target','suspended']
 test('a restored clip interrupts its first unknown native gap then permits a genuine retry',async()=>{
  const f=await gapPlayback(false);
  try{
-  const {NativeMediaGaps}=await import('../src/native-media-gaps');
+  const {NativeMediaGaps}=await import('../src/playback/native-media-gaps');
   const gaps=new NativeMediaGaps(),ranges={length:2,start:(i:number)=>i===0?0:2.935868,end:(i:number)=>i===0?2.703667:5};
   f.engine.adapter.isKnownNativeGap=(a,b)=>gaps.matches(ranges,a,b);
   f.engine.adapter.rememberNativeGap=(a,b)=>gaps.observe(ranges,a,b);

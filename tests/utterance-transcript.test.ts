@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {transcriptForUtterance} from '../src/utterance-transcript';
+import {transcriptForUtterance} from '../src/recognition/utterance-transcript';
 
 test('join Japanese decoder fragments into the utterance before a speaker change',()=>{
  const rows=[{startMs:200,endMs:1200,text:'島の住民が',confidence:.9},{startMs:1500,endMs:2700,text:'次々さらわれて',confidence:.9},{startMs:2900,endMs:4100,text:'行方不明になってる?',confidence:.9}];

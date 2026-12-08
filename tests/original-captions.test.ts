@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {OriginalCaptions,captionInRange,type CaptionContext} from '../src/original-captions';import {BackgroundCaptions} from '../src/background-captions';
+import test from 'node:test';import assert from 'node:assert/strict';import {OriginalCaptions,captionInRange,type CaptionContext} from '../src/captions/original-captions';import {BackgroundCaptions} from '../src/captions/background-captions';
 const tick=()=>new Promise(r=>setImmediate(r));
 async function startupCapture(){
  const {readFile}=await import('node:fs/promises'),{gunzipSync}=await import('node:zlib');

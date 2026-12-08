@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {restoreCaptionContinuity} from '../src/caption-continuity';
+import {restoreCaptionContinuity} from '../src/captions/caption-continuity';
 
 function signal(length:number,seed=123456){
  const pcm=new Float32Array(length);let value=0;

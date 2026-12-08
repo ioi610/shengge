@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {StreamingSentences} from '../src/streaming-sentences';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
 
 test('printed verification preserves nearby phonemes but excludes a later reply',()=>{
  const s=new StreamingSentences(10000,()=>{},e=>{throw e;},async()=>({}),'ja',true);

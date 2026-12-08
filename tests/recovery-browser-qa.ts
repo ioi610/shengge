@@ -1,4 +1,4 @@
-import {Workspace} from '../src/workspace';import {VideoAdapter} from '../src/player';import {Client} from '../src/client';import {createClip} from '../src/domain';
+import {Workspace} from '../src/practice/workspace';import {VideoAdapter} from '../src/playback/player';import {Client} from '../src/records/client';import {createClip} from '../src/core/domain';
 const setup=document.querySelector<HTMLButtonElement>('#setup')!,out=document.querySelector('#output')!,area=document.querySelector('#work')!;
 setup.onclick=async()=>{
  setup.disabled=true;

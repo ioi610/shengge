@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PlaybackSubtitleTimeline} from '../desktop/playback-subtitle-timeline';
+import {PlaybackSubtitleTimeline} from '../src/captions/playback-subtitle-timeline';
 
 test('late lines in one result each get screen time, including the last line at EOF',()=>{
  const subtitles=new PlaybackSubtitleTimeline();

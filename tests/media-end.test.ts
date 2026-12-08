@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MediaEnd} from '../src/media-end';
+import {MediaEnd} from '../src/playback/media-end';
 function fixture(){
  const host=new EventTarget(),video={ownerDocument:{defaultView:host}} as HTMLVideoElement;
  let valid=true,owned=true,received=0,site=0;

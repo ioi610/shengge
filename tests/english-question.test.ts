@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {punctuateBareQuestion} from '../src/english-question';
+import {punctuateBareQuestion} from '../src/translation/english-question';
 
 test('bare questions with wh and auxiliary order gain only a terminal question mark',()=>{
  for(const draft of ['What are you','Where is the key','Why can you go','How do you open it','When will they arrive','WHO  IS THERE'])assert.equal(punctuateBareQuestion(draft),draft+'?');

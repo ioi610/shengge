@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import 'fake-indexeddb/auto';
-import {createClip,uid,videoPracticeComplete} from '../src/domain';import {Repository,Root,fresh,execute,Request,Authority} from '../src/storage';
+import {createClip,uid,videoPracticeComplete} from '../src/core/domain';import {Repository,Root,fresh,execute,Request,Authority} from '../src/records/storage';
 const videoKey='youtube:abcdefghijk';const auth:Authority={binding:'tab:1',controller:true,videoKey};
 function setup(){const root=fresh();const c=createClip({videoKey,url:'https://www.youtube.com/watch?v=abcdefghijk',title:'sample',durationMs:30000,segments:[{id:'a',revision:1,startMs:0,endMs:2000,source:'manual'},{id:'b',revision:1,startMs:3000,endMs:5000,source:'manual'}]});root.clips[c.id]=c;return {root,c};}
 function req(root:Root,type:string,payload:any={},clipId?:string,revision?:number):Request{return {protocolVersion:1,requestId:uid(),type,dataEpoch:root.dataEpoch,clipId,expectedRevision:revision,payload};}

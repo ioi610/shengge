@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PrintedInferenceCache} from '../src/printed-inference-cache';
+import {PrintedInferenceCache} from '../src/captions/printed-inference-cache';
 
 test('only identical sampled pixels share an inference, including in-flight work',async()=>{
  const c=new PrintedInferenceCache<number>();

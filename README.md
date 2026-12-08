@@ -50,8 +50,14 @@ open "$HOME/Applications/声格.app"
 
 - 扩展：`npm run build && node scripts/package.mjs && python3 distribution/package-extension.py`
 - Apple 芯片 Mac：`node desktop/build.mjs`
-- Windows / Linux：安装 Go、Python 3.9+ 和 curl。先以环境变量 `SHENGGE_OUTPUT=dist/desktop-training` 运行 `node scripts/build.mjs`，再运行 `python3 desktop/portable/package.py win64` 或 `python3 desktop/portable/package.py linux64`。Windows 安装向导可用 Inno Setup 6 编译 desktop/portable/windows.iss。
+- Windows / Linux：安装 Go、Python 3.9+ 和 curl。先运行 `npm run build:training`，再运行 `python3 desktop/portable/package.py win64` 或 `python3 desktop/portable/package.py linux64`。Windows 安装向导可用 Inno Setup 6 编译 desktop/portable/windows.iss。
 - iOS：`node ios/build.mjs`，用 Xcode 打开 ios/Shengge.xcodeproj，选择 iPhone 模拟器或带签名的真机目标。
-- 运行检查：`npm run check && npm test`。标签触发原生平台构建，结果见仓库 Actions。
+- 运行检查：`npm run check && npm test`。分支和 PR 执行共享代码检查；标签和手动工作流构建平台包，结果见仓库 Actions。
 
 [Chrome 扩展加载说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Apple 设备开发与运行](https://developer.apple.com/documentation/xcode/running-your-app-in-simulator-or-on-a-device)
+
+## 开发文档
+
+[文档首页](docs/README.md) · [源码模块导航](src/README.md) · [开发与构建](docs/development/setup.md) · [故障排查](docs/operations/troubleshooting.md) · [平台验收与发布](docs/operations/releases.md) · [贡献指南](CONTRIBUTING.md)
+
+扩展、桌面与 iOS 的实现和安装条件有差异，见[产品能力说明](docs/product/behavior.md)。未完成的维护事项见[缺口清单](docs/maintenance/gaps.md)。

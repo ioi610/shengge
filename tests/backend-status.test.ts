@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {backendStatus,verifyBackend} from '../src/backend-status';
-import {BUILD_VERSION} from '../src/config';
+import {backendStatus,verifyBackend} from '../src/extension/backend-status';
+import {BUILD_VERSION} from '../src/core/config';
 
 test('backend handshake is based on running code and only accepts the current supported top frame',()=>{
  const prior=globalThis.chrome;Object.assign(globalThis,{chrome:{runtime:{id:'extension'}}});
@@ -19,7 +19,7 @@ test('actual background listener routes new requests before repository protocol 
  const prior=globalThis.chrome;let listener:any;
  Object.assign(globalThis,{chrome:{runtime:{id:'extension',getURL:(p:string)=>'chrome-extension://extension/'+p,onMessage:{addListener:(fn:any)=>listener=fn}},action:{onClicked:{addListener:()=>{}}},scripting:{executeScript:async({func}:any)=>[{frameId:0,documentId:'doc',result:func.name==='readCurrentPageUrl'?'https://www.youtube.com/watch?v=joNO7J8609s':{url:'https://www.youtube.com/watch?v=joNO7J8609s',id:'joNO7J8609s',durationMs:2981000,mediaSrc:'blob:current',streamOnly:true,candidates:[]}}]}}});
  try{
-  await import('../src/background');
+  await import('../src/extension/background');
   const sender={id:'extension',tab:{id:5},frameId:0,documentId:'doc',url:'https://www.youtube.com/watch?v=joNO7J8609s'};
   const request=(m:any)=>new Promise<any>(resolve=>listener(m,sender,resolve));
   verifyBackend(await request({type:'BACKEND_STATUS'}));

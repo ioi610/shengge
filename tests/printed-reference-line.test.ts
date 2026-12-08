@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {printedReferenceLine} from '../src/printed-reference-line';
+import {printedReferenceLine} from '../src/captions/printed-reference-line';
 
 const bottom = {left:610,top:39,width:64,height:19};
 const top = {left:612,top:25,width:60,height:19};
@@ -19,7 +19,7 @@ test('a complete upper subtitle retains its crop and unrelated shapes stay separ
 test('a printed long vowel does not detach the first two kana of the card-battle subtitle',async()=>{
  const {readFile}=await import('node:fs/promises');
  const {inflateSync}=await import('node:zlib');
- const {subtitleLines}=await import('../src/visual-caption-reader');
+ const {subtitleLines}=await import('../src/captions/visual-caption-reader');
  // Centered 420×40 strip of the original 06:12 frame. At x=146 the crop
  // already begins with ド. The actual initial カ lies near x=95.
  const pixels=inflateSync(await readFile(new URL('./fixtures/printed-card-row.rgba.zlib',import.meta.url)));
@@ -31,7 +31,7 @@ test('a printed long vowel does not detach the first two kana of the card-battle
 test('cold detection finds the entire Japanese line below the Chinese at 00:05.94',async()=>{
  const {readFile}=await import('node:fs/promises');
  const {inflateSync}=await import('node:zlib');
- const {subtitleLines}=await import('../src/visual-caption-reader');
+ const {subtitleLines}=await import('../src/captions/visual-caption-reader');
  const pixels=inflateSync(await readFile(new URL('./fixtures/printed-opening-rows.rgba.zlib',import.meta.url)));
  const frame={data:new Uint8ClampedArray(pixels),width:280,height:86} as ImageData;
  const [lower,upper]=subtitleLines(frame);
@@ -48,7 +48,7 @@ test('cold detection finds the entire Japanese line below the Chinese at 00:05.9
 test('a unique centered line still includes adjacent horizontal strokes at its start',async()=>{
  const {readFile}=await import('node:fs/promises');
  const {inflateSync}=await import('node:zlib');
- const {subtitleLines}=await import('../src/visual-caption-reader');
+ const {subtitleLines}=await import('../src/captions/visual-caption-reader');
  // Same printed line at 9.5 and 10.5 seconds; crop x=440,y=100 from the
  // actual 1280x173 production locator canvas. The first glyph contains
  // horizontal strokes that the two-axis outline mask omitted at 9.5.

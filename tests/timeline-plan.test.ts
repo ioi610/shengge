@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {analysisOffsets,AnalysisWindow,timelineSegments,validCheckpoint,needsReview} from '../src/timeline-plan';import {validateSegments} from '../src/domain';
+import test from 'node:test';import assert from 'node:assert/strict';import {analysisOffsets,AnalysisWindow,timelineSegments,validCheckpoint,needsReview} from '../src/recognition/timeline-plan';import {validateSegments} from '../src/core/domain';
 const row=(text:string,startMs:number,endMs:number,confidence=.9)=>({text,startMs,endMs,confidence,timing:'aligned' as const,words:[{text,startMs,endMs}]});
 const window=(offsetMs:number,segments:AnalysisWindow['segments'],durationMs=24000):AnalysisWindow=>({offsetMs,durationMs,segments,language:'japanese'});
 test('full analysis covers the tail and treats overlapping windows as corroboration, not extra sentences',()=>{

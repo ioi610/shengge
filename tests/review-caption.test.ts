@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {captionFromReview} from '../src/review-caption';import type {Transcript} from '../src/background-captions';
+import {captionFromReview} from '../src/captions/review-caption';import type {Transcript} from '../src/captions/background-captions';
 const audio={durationMs:4000,toMedia:(ms:number)=>10000+ms};
 const result:Transcript={language:'japanese',segments:[{startMs:100,endMs:3300,text:'前の文アクセサリー次の文',confidence:.9,timing:'aligned',words:[{startMs:100,endMs:300,text:'前の文'},{startMs:800,endMs:1200,text:'アクセ'},{startMs:1200,endMs:2100,text:'サリー'},{startMs:3000,endMs:3300,text:'次の文'}]}]};
 test('covered replay reuses aligned full-prefix words without copying adjacent dialogue',()=>{

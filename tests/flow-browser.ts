@@ -1,8 +1,8 @@
-import {Client} from '../src/client';
-import {Repository} from '../src/storage';
-import {Workspace} from '../src/workspace';
-import {VideoAdapter,waitForMetadata} from '../src/player';
-import {uid,Segment} from '../src/domain';
+import {Client} from '../src/records/client';
+import {Repository} from '../src/records/storage';
+import {Workspace} from '../src/practice/workspace';
+import {VideoAdapter,waitForMetadata} from '../src/playback/player';
+import {uid,Segment} from '../src/core/domain';
 const mount=document.querySelector('#work')!;const output=document.querySelector('#output')!;
 let w:Workspace|undefined;let a:VideoAdapter|undefined;
 document.querySelector('#load')!.addEventListener('click',()=>void (async()=>{

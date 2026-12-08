@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BackgroundCaptions} from '../src/background-captions';
-import {StreamingSentences} from '../src/streaming-sentences';
+import {BackgroundCaptions} from '../src/captions/background-captions';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
 
 test('acoustic boundary requires corroboration at the beginning, without any ASR job',()=>{
  let submits=0;const s=new StreamingSentences(10000,()=>{},()=>{},async()=>{submits++;return {};},undefined,true);
@@ -99,7 +99,7 @@ test('caption-only quiet lead-in preserves audio samples and restores original w
  review=true;const unchanged=await q.transcribe(new Float32Array(16000).fill(.25),'ja');assert.equal(unchanged?.segments[0].startMs,160);q.dispose();
 });
 test('quiet lead-in text is excluded while invalid word durations remain invalid',async()=>{
- const {unpadCaption}=await import('../src/background-captions');
+ const {unpadCaption}=await import('../src/captions/background-captions');
  const shifted=unpadCaption({segments:[{startMs:0,endMs:700,text:'paddingreal',words:[{startMs:0,endMs:100,text:'padding'},{startMs:200,endMs:700,text:'real'}]},{startMs:0,endMs:100,text:'fake'}]},160);
  assert.equal(shifted.segments.length,1);assert.equal(shifted.segments[0].text,'real');assert.equal(shifted.segments[0].words?.[0].startMs,40);
  const invalid=unpadCaption({segments:[{startMs:200,endMs:900,text:'invalid',words:[{startMs:700,endMs:700,text:'invalid'}]}]},160);assert.equal(invalid.segments[0].words?.[0].endMs,invalid.segments[0].words?.[0].startMs);

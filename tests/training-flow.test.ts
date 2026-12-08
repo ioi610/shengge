@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {afterPractice,promptEnd} from '../src/training-flow';import {createClip} from '../src/domain';
+import {afterPractice,promptEnd} from '../src/practice/training-flow';import {createClip} from '../src/core/domain';
 function clip(){const c=createClip({videoKey:'local:test',url:'local:test',title:'real-video flow',durationMs:10000,segments:[{id:'a',revision:1,startMs:0,endMs:1000,source:'asr'},{id:'b',revision:1,startMs:1500,endMs:2500,source:'asr'}]});for(const p of Object.values(c.progress)){p.count=p.target;p.reason='target';}return c;}
 test('finish discovery before entering questions, then enter cue when all repetitions complete',()=>{const c=clip();assert.equal(afterPractice(c,'listen','PRACTICE_DONE',true),'discover');assert.equal(afterPractice(c,'listen','PRACTICE_DONE',false),'cue');});
 test('pause, final shadow gap, failed save, partial practice and difficult subset never auto-advance stage',()=>{const c=clip();for(const state of ['READY','PAUSED','GAP','ERROR','COMMITTING'] as const)assert.equal(afterPractice(c,'shadow',state,false),undefined);assert.equal(afterPractice(c,'listen','PRACTICE_DONE',false,true),undefined);delete c.progress.a.reason;assert.equal(afterPractice(c,'listen','PRACTICE_DONE',false),undefined);});

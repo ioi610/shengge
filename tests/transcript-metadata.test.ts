@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import 'fake-indexeddb/auto';
-import {Client} from '../src/client';
-import {createClip,uid} from '../src/domain';
-import {fresh,execute,Authority,Repository,Request} from '../src/storage';
+import {Client} from '../src/records/client';
+import {createClip,uid} from '../src/core/domain';
+import {fresh,execute,Authority,Repository,Request} from '../src/records/storage';
 const auth:Authority={binding:'tab:qa',controller:true,videoKey:'youtube:abcdefghijk'};
 function setup(){const root=fresh(),clip=createClip({videoKey:auth.videoKey!,url:'https://www.youtube.com/watch?v=abcdefghijk',title:'QA',durationMs:10000,segments:[{id:'a',revision:1,startMs:100,endMs:2000,source:'turn',onsetVerified:true,onsetVersion:3}]});root.clips[clip.id]=clip;const client=new Client(async m=>{try{return {ok:true,dataEpoch:1,data:execute(root,m,auth)};}catch(e){return {ok:false,error:(e as any).code};}});client.clip=structuredClone(clip);return {root,clip,client};}
 const caption={text:'Hello there.',confidence:.9,language:'en'};

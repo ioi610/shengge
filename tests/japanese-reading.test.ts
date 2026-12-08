@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preservesJapaneseReading} from '../src/japanese-reading';
+import {preservesJapaneseReading} from '../src/translation/japanese-reading';
 test('preserves a matching single Latin name, including a kana spelling beside kanji',()=>{
  for(const [source,draft]of [['焼きそば!','Yakisoba!'],['ヤキソバ','Yakisoba'],['ちいかわ!','Chiikawa!'],['ふりかけ','Furikake'],['ひらがな','Hiragana'],['カタカナ','Katakana'],['ｶﾀｶﾅ！','Katakana!']])assert.equal(preservesJapaneseReading(source,draft),true,source);
 });

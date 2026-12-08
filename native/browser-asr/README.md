@@ -5,7 +5,7 @@
 - whisper.cpp v1.9.5，提交 `d1be6fde11ac6e0407606b4e42fe72d34add8037`
 - Emscripten 7.0.0，SDK release `6afbd83493d647051772d491124187d4e9a0cda9`
 - CMake 4.1.3
-- 模型、下载地址与 SHA-256：`src/recognition-model.ts`
+- 模型、下载地址与 SHA-256：[src/recognition/recognition-model.ts](../../src/recognition/recognition-model.ts)
 
 在项目外的临时目录安装上述工具，设置 `WHISPER_SOURCE` 指向固定提交的源码。执行：
 
@@ -30,6 +30,6 @@ cp "$BUILD_DIR/shengge-asr.mjs" "$BUILD_DIR/shengge-asr.wasm" assets/recognition
 
 运行时通过 JSPI 等待 WebGPU，采用 WASM SIMD 与 pthread；所需代码全随扩展打包，无远程脚本或 eval。Chrome 137 起支持 JSPI：https://developer.chrome.com/release-notes/137 。扩展 offscreen 页面启用 COOP/COEP，以在 worker 中共享取消标记和运行线程。页面本身不使用麦克风。
 
-先运行 `node scripts/browser-recognition-qa.mjs` 和 `node scripts/serve-recognition-qa.mjs`，浏览器访问显示的本地测试页。默认从固定官方地址下载模型；可通过 `SHENGGE_QA_MODEL_FILE` 指向已经下载且校验一致的模型，供离线开发测试。验收用真实音频，比较原文、逐词边界和耗时；最后必须在 YouTube 验证完整流程。
+浏览器验证入口位于 [tests/browser-recognition-qa.ts](../../tests/browser-recognition-qa.ts)，当前仓库没有统一的浏览器运行器；不能把该文件通过类型检查当成真实推理通过。需要将场景打包到具备 COOP/COEP 的测试宿主，并用真实浏览器、相同权重和音频对照原文、逐词边界及耗时，最后在真实视频页验证完整流程。环境与未测范围按[验收说明](../../docs/development/validation.md)记录。
 
 Emscripten 4.0.10 自带的 Dawn API 太旧，无法编译此版本的 WebGPU 后端。CPU-only WASM 推理过慢，不作为静默降级方案。验收完成后可删除整个工具临时目录；它不应进入发行包或用户安装目录。

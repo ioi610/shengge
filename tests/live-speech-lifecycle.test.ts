@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MicVAD} from '@ricky0123/vad-web';
-import {LiveSpeech} from '../src/live-speech';
-import {VideoAdapter} from '../src/player';
-import {StreamingTurns} from '../src/turn-model';
-import {StreamingSentences} from '../src/streaming-sentences';
-import {BackgroundCaptions,Transcript} from '../src/background-captions';
-import {NonDialogue} from '../src/dialogue-search';
-import {VisualTurns} from '../src/visual-turns';
-import type {UnconfirmedVisualTurns} from '../src/unconfirmed-visual-turns';
+import {LiveSpeech} from '../src/recognition/live-speech';
+import {VideoAdapter} from '../src/playback/player';
+import {StreamingTurns} from '../src/recognition/turn-model';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import {BackgroundCaptions,Transcript} from '../src/captions/background-captions';
+import {NonDialogue} from '../src/recognition/dialogue-search';
+import {VisualTurns} from '../src/captions/visual-turns';
+import type {UnconfirmedVisualTurns} from '../src/captions/unconfirmed-visual-turns';
 
 const tick=()=>new Promise<void>(r=>setImmediate(r));
 class Video extends EventTarget {

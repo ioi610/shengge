@@ -2,6 +2,7 @@ import {copyVadAssets} from './vad-assets.mjs';
 import {build} from 'esbuild';
 import {mkdir,cp,writeFile,readFile,rename,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {basename} from 'node:path';
 const {version}=JSON.parse(await readFile('package.json','utf8'));
 const {key}=JSON.parse(await readFile('extension-key.json','utf8'));
 const extensionId=Array.from(createHash('sha256').update(Buffer.from(key,'base64')).digest().subarray(0,16)).flatMap(b=>[b>>4,b&15]).map(n=>String.fromCharCode(97+n)).join('');
@@ -13,10 +14,12 @@ const common={define:{__SHENGGE_DESKTOP__:String(desktopTraining),__SHENGGE_QA__
 await rm(output,{recursive:true,force:true});await mkdir(output,{recursive:true});
 await cp('public',output,{recursive:true});
 const graphs={};
-for(const [entry,format]of [['app','iife'],['background','esm'],['content','iife'],['recognition-offscreen','esm'],['recognition-worker','esm'],['turn-worker','esm']]){const result=await build({...common,entryPoints:[desktopTraining&&entry==='background'?'desktop/training-background.ts':desktopTraining&&entry==='content'?'desktop/training-ready.ts':`src/${entry}.ts`],outfile:`${output}/${entry}.js`,format,loader:{'.css':'text'}});graphs[entry]=result.metafile;}
-await build({entryPoints:['src/style.css'],outfile:output+'/app.css',minify:true});
+const entries={app:'src/extension/app.ts',background:'src/extension/background.ts',content:'src/extension/content.ts','recognition-offscreen':'src/recognition/recognition-offscreen.ts','recognition-worker':'src/recognition/recognition-worker.ts','turn-worker':'src/recognition/turn-worker.ts'};
+for(const [entry,format]of [['app','iife'],['background','esm'],['content','iife'],['recognition-offscreen','esm'],['recognition-worker','esm'],['turn-worker','esm']]){const result=await build({...common,entryPoints:[desktopTraining&&entry==='background'?'desktop/training-background.ts':desktopTraining&&entry==='content'?'desktop/training-ready.ts':entries[entry]],outfile:`${output}/${entry}.js`,format,loader:{'.css':'text'}});graphs[entry]=result.metafile;}
+await build({entryPoints:['src/ui/style.css'],outfile:output+'/app.css',minify:true});
 await copyVadAssets(output);
-await cp('assets/recognition',output+'/asr',{recursive:true});
+// Module documentation belongs to the repository; keep runtime/license output stable.
+await cp('assets/recognition',output+'/asr',{recursive:true,filter:source=>basename(source)!=='README.md'});
 // A persistent Chrome profile can retain the registered worker across an
 // unpacked upgrade, including a normal browser restart.
 const workerHash=createHash('sha256').update(await readFile(output+'/background.js')).digest('hex').slice(0,16);

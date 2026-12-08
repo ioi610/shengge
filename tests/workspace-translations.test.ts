@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Workspace} from '../src/workspace';
-import {Client} from '../src/client';
-import type {Segment,Clip} from '../src/domain';
+import {Workspace} from '../src/practice/workspace';
+import {Client} from '../src/records/client';
+import type {Segment,Clip} from '../src/core/domain';
 
 const flush=()=>new Promise<void>(resolve=>setImmediate(resolve));
 const segment=(id:string,startMs:number,text?:string,englishText?:string):Segment=>({id,startMs,endMs:startMs+1000,revision:1,source:'turn',language:'ja',text,englishText});

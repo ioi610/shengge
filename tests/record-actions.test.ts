@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import {AppError,createClip,uid} from '../src/domain';
-import {Client} from '../src/client';
-import {execute,fresh,Repository,type Request} from '../src/storage';
-import {collectRecordIds,deleteSelectedRecords} from '../src/record-actions';
+import {AppError,createClip,uid} from '../src/core/domain';
+import {Client} from '../src/records/client';
+import {execute,fresh,Repository,type Request} from '../src/records/storage';
+import {collectRecordIds,deleteSelectedRecords} from '../src/records/record-actions';
 
 function fixture(){
  const root=fresh();const base=createClip({videoKey:'youtube:abcdefghijk',url:'https://www.youtube.com/watch?v=abcdefghijk',title:'record',durationMs:5000,segments:[{id:'s',revision:1,startMs:0,endMs:2000,source:'manual'}]});

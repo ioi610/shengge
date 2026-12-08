@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {UnconfirmedVisualTurns} from '../src/unconfirmed-visual-turns';
-import {VisualTurns} from '../src/visual-turns';
+import {UnconfirmedVisualTurns} from '../src/captions/unconfirmed-visual-turns';
+import {VisualTurns} from '../src/captions/visual-turns';
 const line=(startMs:number)=>({startMs,endMs:startMs+300,text:'わかった',confidence:.99});
 
 test('only closed stable lines with contemporaneous voice are exported for later confirmation',()=>{

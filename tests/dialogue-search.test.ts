@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findNextDialogue,NonDialogue} from '../src/dialogue-search';
-import {StreamingSentences} from '../src/streaming-sentences';
+import {findNextDialogue,NonDialogue} from '../src/recognition/dialogue-search';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
 
 test('music and effects automatically continue to dialogue while preserving captured look-ahead',async()=>{
  let position=1000,runs=0,skips=0;const seeks:number[]=[];

@@ -1,12 +1,12 @@
 import test,{type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {MicVAD} from '@ricky0123/vad-web';
-import {LiveSpeech} from '../src/live-speech';
-import {VideoAdapter} from '../src/player';
-import {StreamingTurns,type SpeakerWindow} from '../src/turn-model';
-import {StreamingSentences} from '../src/streaming-sentences';
-import {BackgroundCaptions} from '../src/background-captions';
-import type {SpeakerFrame} from '../src/speaker-turns';
+import {LiveSpeech} from '../src/recognition/live-speech';
+import {VideoAdapter} from '../src/playback/player';
+import {StreamingTurns,type SpeakerWindow} from '../src/recognition/turn-model';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import {BackgroundCaptions} from '../src/captions/background-captions';
+import type {SpeakerFrame} from '../src/recognition/speaker-turns';
 const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
 class Video extends EventTarget{
  duration=200;currentSrc='blob:late-print';playbackRate=1;paused=true;seeking=false;isConnected=true;ended=false;readyState=4;error=null;

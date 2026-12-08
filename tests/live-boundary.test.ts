@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {SpeechBoundary,continueSentence} from '../src/live-boundary';
+import test from 'node:test';import assert from 'node:assert/strict';import {SpeechBoundary,continueSentence} from '../src/recognition/live-boundary';
 test('automatic continuation absorbs seek tolerance without overlapping the previous sentence',()=>{
  const detected={startMs:4283,endMs:6300,text:'short reply',language:'japanese'};
  assert.deepEqual(continueSentence(detected,4300),{...detected,startMs:4300});assert.equal(detected.startMs,4283);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {corroborateCompound,hasUncertainCompound} from '../src/visual-kanji';
+import {corroborateCompound,hasUncertainCompound} from '../src/captions/visual-kanji';
 const glyphs=(text:string,p=0.99)=>Array.from(text,char=>({char,p}));
 test('the weak 千 in the real frame recovers 干渉 without disturbing a confident 入',()=>{
  const primary=glyphs('入れるものが千渉してる'), raw=glyphs('人れるものが干渉してる');

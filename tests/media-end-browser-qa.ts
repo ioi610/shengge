@@ -1,4 +1,4 @@
-import {VideoAdapter,waitForMetadata} from '../src/player';
+import {VideoAdapter,waitForMetadata} from '../src/playback/player';
 const button=document.querySelector<HTMLButtonElement>('#run')!,out=document.querySelector('#output')!,video=document.querySelector('video')!;
 button.onclick=async()=>{
  button.disabled=true;const results:any[]=[];let siteEnds=0,practiceEnds=0;

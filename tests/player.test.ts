@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VideoAdapter} from '../src/player';
+import {VideoAdapter} from '../src/playback/player';
 let ad=false;
 Object.assign(globalThis,{document:{querySelector:()=>ad?{}:null}});
 class FakeVideo extends EventTarget {
@@ -56,10 +56,10 @@ test('slow buffered seek remains cancellable and cannot survive source replaceme
 });
 
 test('metadata wait resolves cached or new metadata and aborts obsolete loads',async()=>{
- const {waitForMetadata}=await import('../src/player');const v=Object.assign(new FakeVideo(),{readyState:0,error:null});const signal=new AbortController();const pending=waitForMetadata(v as unknown as HTMLVideoElement,signal.signal);v.readyState=1;v.dispatchEvent(new Event('loadedmetadata'));await pending;await waitForMetadata(v as unknown as HTMLVideoElement,signal.signal);v.readyState=0;const cancelled=assert.rejects(waitForMetadata(v as unknown as HTMLVideoElement,signal.signal),{code:'OPERATION_CANCELLED'});signal.abort();await cancelled;v.dispatchEvent(new Event('loadedmetadata'));
+ const {waitForMetadata}=await import('../src/playback/player');const v=Object.assign(new FakeVideo(),{readyState:0,error:null});const signal=new AbortController();const pending=waitForMetadata(v as unknown as HTMLVideoElement,signal.signal);v.readyState=1;v.dispatchEvent(new Event('loadedmetadata'));await pending;await waitForMetadata(v as unknown as HTMLVideoElement,signal.signal);v.readyState=0;const cancelled=assert.rejects(waitForMetadata(v as unknown as HTMLVideoElement,signal.signal),{code:'OPERATION_CANCELLED'});signal.abort();await cancelled;v.dispatchEvent(new Event('loadedmetadata'));
 });
 test('metadata error and timeout release pending listeners for retry',async()=>{
- const {waitForMetadata}=await import('../src/player');const v=Object.assign(new FakeVideo(),{readyState:0,error:null});const signal=new AbortController();const failed=assert.rejects(waitForMetadata(v as unknown as HTMLVideoElement,signal.signal),{code:'MEDIA_UNAVAILABLE'});v.dispatchEvent(new Event('error'));await failed;await assert.rejects(waitForMetadata(v as unknown as HTMLVideoElement,signal.signal,5),{code:'MEDIA_TIMEOUT'});const retry=waitForMetadata(v as unknown as HTMLVideoElement,signal.signal);v.readyState=1;v.dispatchEvent(new Event('loadedmetadata'));await retry;
+ const {waitForMetadata}=await import('../src/playback/player');const v=Object.assign(new FakeVideo(),{readyState:0,error:null});const signal=new AbortController();const failed=assert.rejects(waitForMetadata(v as unknown as HTMLVideoElement,signal.signal),{code:'MEDIA_UNAVAILABLE'});v.dispatchEvent(new Event('error'));await failed;await assert.rejects(waitForMetadata(v as unknown as HTMLVideoElement,signal.signal,5),{code:'MEDIA_TIMEOUT'});const retry=waitForMetadata(v as unknown as HTMLVideoElement,signal.signal);v.readyState=1;v.dispatchEvent(new Event('loadedmetadata'));await retry;
 });
 
 test('normal speed remains available when the site was opened at slow speed',()=>{const v=new FakeVideo();v.playbackRate=.5;const a=new VideoAdapter(v as unknown as HTMLVideoElement,'youtube:abcdefghijk');try{assert(a.rates.includes(1));a.setRate(1);assert.equal(v.playbackRate,1);}finally{a.dispose();}});

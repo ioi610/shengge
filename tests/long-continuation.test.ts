@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {SpeechOnset} from '../src/speech-onset';
-import {StableTurns,closedSpeakerTurns} from '../src/speaker-turns';import {StreamingSentences} from '../src/streaming-sentences';
+import test from 'node:test';import assert from 'node:assert/strict';import {SpeechOnset} from '../src/recognition/speech-onset';
+import {StableTurns,closedSpeakerTurns} from '../src/recognition/speaker-turns';import {StreamingSentences} from '../src/recognition/streaming-sentences';
 const observation=(end:number,confidence:number)=>Array.from({length:Math.floor(end/32)},(_,i)=>({atMs:i*32,speaker:i<64?0:-1,confidence}));
 test('long continuation requires stronger agreement and cannot authorize remote sounds or cold starts',()=>{
  for(const confidence of [.5,.65]){const s=new SpeechOnset();for(let n=0;n<8;n++)s.observe(observation(2500+n*256,confidence));assert.equal(s.continuationStart(0,2200),undefined);}

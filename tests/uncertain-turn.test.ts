@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewedTurn} from '../src/uncertain-turn';
-import {StreamingSentences} from '../src/streaming-sentences';
-import type {TextSentence} from '../src/sentence-confirmation';
+import {reviewedTurn} from '../src/recognition/uncertain-turn';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import type {TextSentence} from '../src/recognition/sentence-confirmation';
 
 const row:TextSentence={startMs:320,endMs:1900,text:'ニンニクカラメで',confidence:.8,timing:'aligned',words:[{startMs:320,endMs:600,text:'ニンニク'},{startMs:1600,endMs:1900,text:'カラメで'}]};
 test('a timed transcript corroborates a weak candidate and keeps its quiet final words',()=>{
@@ -45,7 +45,7 @@ test('text review must not extend a speaker-change boundary into the reply',()=>
 });
 
 test('decoder repetition artifacts do not become subtitles or reviewed dialogue',async()=>{
- const {isDialogueText}=await import('../src/sentence-confirmation');
+ const {isDialogueText}=await import('../src/recognition/sentence-confirmation');
  assert.equal(isDialogueText('んんんんんんんんんん'),false);assert.equal(isDialogueText('あ'),true);assert.equal(isDialogueText('大丈夫、大丈夫'),true);
 });
 
@@ -56,20 +56,20 @@ test('one humming token cannot authorize a long weak sound but short spoken repl
 });
 
 test('borderline speaker scores may request text review but cannot authorize a fast loop',async()=>{
- const {SpeechOnset}=await import('../src/speech-onset');const s=new SpeechOnset();for(let i=0;i<100;i++)s.push(.02);
+ const {SpeechOnset}=await import('../src/recognition/speech-onset');const s=new SpeechOnset();for(let i=0;i<100;i++)s.push(.02);
  const f=Array.from({length:180},(_,i)=>({atMs:i*16.875,speaker:0,confidence:.5}));s.observe(f);s.observe(f);
  assert.equal(s.acousticStart(0,2000),undefined);assert.equal(s.canReview(0,2000),true);
 });
 
 test('unknown-language review needs matching text, language and aligned timing in a second crop',async()=>{
- const {agreeingReview}=await import('../src/uncertain-turn');const a={startMs:320,endMs:1900,text:'大丈夫。',language:'japanese',confidence:.8};
+ const {agreeingReview}=await import('../src/recognition/uncertain-turn');const a={startMs:320,endMs:1900,text:'大丈夫。',language:'japanese',confidence:.8};
  assert(agreeingReview(a,{...a,startMs:192,endMs:1772,text:'大丈夫！'},128));
  assert.equal(agreeingReview({...a,language:'auto'},{...a,language:'auto'},0),undefined);
  assert.equal(agreeingReview(a,{...a,language:'hindi'},0),undefined);assert.equal(agreeingReview(a,{...a,text:'別の言葉'},0),undefined);assert.equal(agreeingReview(a,{...a,startMs:900},0),undefined);
 });
 
 test('sound annotations cannot become dialogue or authorize review, while spoken sound words remain valid',async()=>{
- const {isDialogueText}=await import('../src/sentence-confirmation');
+ const {isDialogueText}=await import('../src/recognition/sentence-confirmation');
  for(const text of ['*growls*','*makes a noise*','*Scream*','*growls*\n*makes a noise*','（笑）','[music] (laughs)','[music [loud]]']){
   assert.equal(isDialogueText(text),false,text);
   assert.equal(reviewedTurn({segments:[{...row,text}]},{startMs:300,endMs:900},2600),undefined);

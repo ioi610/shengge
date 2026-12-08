@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferredSubtitleTrack,readableSubtitleTracks,readSubtitleCues,SubtitleTrack} from '../src/subtitles';
-import {cueFingerprint} from '../src/domain';
+import {preferredSubtitleTrack,readableSubtitleTracks,readSubtitleCues,SubtitleTrack} from '../src/captions/subtitles';
+import {cueFingerprint} from '../src/core/domain';
 const track=(language:string,text:string,mode='hidden'):SubtitleTrack=>({kind:'subtitles',language,label:language,mode,cues:[{startTime:1,endTime:2,text}]});
 
 test('subtitle reading accepts arbitrary languages and unknown language tags without translation',()=>{

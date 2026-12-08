@@ -1,4 +1,4 @@
-import {Segment} from '../../src/domain';
+import {Segment} from '../../src/core/domain';
 export const demoCues:Segment[]=[
  {id:'demo-1',revision:1,startMs:2000,endMs:6500,text:'今日は、何にしますか。',source:'demo'},
  {id:'demo-2',revision:1,startMs:8500,endMs:13000,text:'温かいコーヒーをください。',source:'demo'},

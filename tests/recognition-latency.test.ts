@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SpeechBoundary} from '../src/live-boundary';
-import {StreamingSentences} from '../src/streaming-sentences';
-import {warmCachedRecognition} from '../src/recognition-warmup';
+import {SpeechBoundary} from '../src/recognition/live-boundary';
+import {StreamingSentences} from '../src/recognition/streaming-sentences';
+import {warmCachedRecognition} from '../src/recognition/recognition-warmup';
 
 test('lightweight pause detection closes at 960 ms without waiting for ASR or speaker inference',()=>{
  const detector=new SpeechBoundary(10000,960);
