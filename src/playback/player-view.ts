@@ -1,3 +1,4 @@
+import {applyBrandPalette} from '../ui/brand-palette';
 import {mountAmbientBackground} from '../ui/ambient-background';
 import {standaloneDesktop} from '../core/config';
 import {PlayerVolume} from './player-volume';
@@ -56,7 +57,7 @@ export class DesktopPlayer{
  private generation?:AbortController;
  private captureNeeded=false;
  constructor(){
-  this.host.id='shengge-desktop';
+  this.host.id='shengge-desktop';applyBrandPalette(this.host);
   const style=document.createElement('style');style.textContent=css;this.ui.append(style);
   const ambient=mountAmbientBackground(this.ui);
   const syncAmbient=()=>ambient.setSuspended(this.host.hasAttribute('data-fullscreen')||this.host.hasAttribute('data-native'));

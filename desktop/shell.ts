@@ -1,7 +1,10 @@
+import {applyBrandPalette} from '../src/ui/brand-palette';
 import {createClip, cueFingerprint, formatTime, message, questionsFor, resolveSource, splitCues, type Question, type Segment} from '../src/core/domain';
 import {subtitleText} from '../src/captions/subtitle-file';
 import {promptEnd} from '../src/practice/training-flow';
 import {demoCues} from '../tests/fixtures/demo';
+
+applyBrandPalette(document.documentElement);
 
 type Phase='watch'|'prompt'|'wait'|'answer'|'rate'|'done'|'retry';
 type Snapshot={ready:boolean;duration:number;position:number;paused:boolean;site:boolean;title:string;result?:{state:string;run:string};cues?:Line[]};
