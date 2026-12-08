@@ -1,3 +1,4 @@
+import {mountAmbientBackground} from '../ui/ambient-background';
 import {standaloneDesktop} from '../core/config';
 import {PlayerVolume} from './player-volume';
 import {formatTime,message,resolveSource,type Segment} from '../core/domain';
@@ -57,7 +58,10 @@ export class DesktopPlayer{
  constructor(){
   this.host.id='shengge-desktop';
   const style=document.createElement('style');style.textContent=css;this.ui.append(style);
-  const container=document.createElement('div');
+  const ambient=mountAmbientBackground(this.ui);
+  const syncAmbient=()=>ambient.setSuspended(this.host.hasAttribute('data-fullscreen')||this.host.hasAttribute('data-native'));
+  new MutationObserver(syncAmbient).observe(this.host,{attributes:true,attributeFilter:['data-fullscreen','data-native']});
+  const container=document.createElement('div');container.className='player-content';
   container.innerHTML='<header><button class="brand" aria-label="返回视频首页"><img class="brand-mark" alt="">声格</button><form><input aria-label="视频链接" placeholder="粘贴视频链接"><button aria-label="打开视频">→</button></form><button class="records">学习记录</button></header><button class="native-return">返回声格播放器</button><main><section><div class="screen">正在打开视频…</div><div class="tools"><button data-op="play" aria-label="播放或暂停">▶</button><button data-op="sound" aria-label="静音">声音开</button><input class="volume" type="range" min="0" max="100" aria-label="播放器音量"><button data-mode="listen">复读</button><button data-mode="shadow">跟读</button><button data-mode="cue">接话</button><span class="spacer"></span><button data-op="captions" aria-label="字幕">字幕 开</button><button data-op="danmaku" aria-label="弹幕" hidden>弹幕 关</button><button data-op="file" title="导入 SRT / VTT">导入字幕</button><button data-op="mark">标记句首</button><button data-op="site">原站控件</button><button data-op="fullscreen" title="全屏 (F)" aria-pressed="false">全屏</button></div><input type="file" accept=".srt,.vtt" hidden><div class="actions"></div><div class="caption-source" hidden><span>暂无可读取字幕</span> <button data-op="generate">生成字幕</button></div><p class="notice" role="status"></p></section><aside><h2>对白</h2><ol></ol></aside></main>';
   this.ui.append(container);this.ui.querySelector<HTMLImageElement>('.brand-mark')!.src=chrome.runtime.getURL('favicon.svg');this.slot=this.ui.querySelector('.screen')!;this.controls=this.ui.querySelector('.actions')!;
   document.documentElement.append(this.host);

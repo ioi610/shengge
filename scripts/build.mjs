@@ -36,6 +36,9 @@ if(desktopTraining){
  const {desktopBuild}=await import('../desktop/version.mjs');
  manifest.version=version+'.'+desktopBuild;
  manifest.permissions.push('tabs','storage','clipboardRead');
+ manifest.web_accessible_resources[0].resources.push('ambient/*');
+ await mkdir(output+'/ambient',{recursive:true});
+ for(const name of ['ambient.mp4','ambient.png'])await cp('assets/branding/'+name,output+'/ambient/'+name);
  manifest.host_permissions=manifest.web_accessible_resources[0].matches;
  manifest.content_scripts=[{matches:manifest.host_permissions,js:['content.js'],run_at:'document_start'}];
  await writeFile(file,JSON.stringify(manifest,null,2));

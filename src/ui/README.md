@@ -4,6 +4,7 @@
 
 ## 文件职责
 
+- `ambient-background.ts`：桌面品牌流光背景，隔离在 Shadow DOM，隐藏页面、减少动态效果及播放器全屏时暂停。
 - `dom.ts`：元素、按钮、状态等 DOM 工具。
 - `compact-controls.ts`：紧凑控制；`theme.ts`：主题和外观。
 - `style.css`：共享基础样式，构建为 app.css 或以内联文本使用。

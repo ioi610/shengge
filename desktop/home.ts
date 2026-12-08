@@ -1,6 +1,8 @@
+import {mountAmbientBackground} from '../src/ui/ambient-background';
 import {extensionClient} from '../src/records/client';
 import {message,resolveSource,type Clip} from '../src/core/domain';
 
+mountAmbientBackground(document.body);
 const input=document.querySelector<HTMLInputElement>('#url')!;
 const note=(s:string)=>{document.querySelector('#notice')!.textContent=s;};
 document.querySelector<HTMLFormElement>('form')!.onsubmit=e=>{

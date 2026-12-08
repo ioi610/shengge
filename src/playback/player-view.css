@@ -12,3 +12,7 @@
 :host([data-fullscreen]) .tools{margin:8px 0}
 :host([data-fullscreen]) .notice:empty{display:none}
 :host([data-fullscreen][data-controls-idle]) section:not(:hover):not(:has(:focus-visible)){opacity:0;pointer-events:none}
+.player-content{position:relative;z-index:1;min-height:100%}
+header{background:rgba(12,16,24,.48);border-color:rgba(220,235,255,.08);backdrop-filter:blur(18px)}
+form,aside{background:rgba(22,28,40,.72);border:1px solid rgba(220,235,255,.13);box-shadow:0 12px 36px rgba(0,0,0,.18);backdrop-filter:blur(18px)}
+:host([data-fullscreen]) .player-content,:host([data-native]) .player-content{position:static;min-height:0}

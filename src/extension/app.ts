@@ -1,3 +1,4 @@
+import {mountAmbientBackground} from '../ui/ambient-background';
 import {desktopTraining} from '../core/config';
 import {Clip, clipComplete, videoPracticeComplete, formatTime, message, resolveSource, results} from '../core/domain';
 import {extensionClient} from '../records/client';
@@ -5,6 +6,7 @@ import {button, confirmAction, h, notify, status, text} from '../ui/dom';
 import {EXTENSION_ID} from '../core/config';
 import {applyAppearance} from '../ui/theme';
 import {recordSelectionControls} from '../records/record-selection';
+if(desktopTraining){document.body.classList.add('desktop-ambient');mountAmbientBackground(document.body);}
 const app=document.querySelector('#app')!;
 const formal=extensionClient();let connected=false;let routeAbort=new AbortController();let route='home';let filter='all';let listOffset=0;let listCount=50;let requestGeneration=0;let importValue='';
 const content=h('main',{class:'main'});const sidebar=h('aside',{class:'sidebar'});

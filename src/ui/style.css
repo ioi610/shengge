@@ -259,3 +259,7 @@ body{margin:0;background:#0f0f0f;background-attachment:fixed}
 
 /* Language and translation remain readable when docked inside a narrow player. */
 .compact-preferences{flex-wrap:wrap}.compact-preferences select{width:auto;max-width:128px;font-size:12px;padding:4px 6px;min-height:28px}.compact-preferences .button.text{font-size:12px;min-height:28px;padding:4px 6px}
+/* Desktop-only backdrop; the browser extension keeps its existing surface. */
+body.desktop-ambient{background:transparent}
+.desktop-ambient #app{position:relative;z-index:1}
+.desktop-ambient .app-shell{background:rgba(14,19,29,.76);border-color:rgba(220,235,255,.13);box-shadow:0 24px 70px rgba(0,0,0,.25);backdrop-filter:blur(18px)}
