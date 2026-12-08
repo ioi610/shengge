@@ -215,6 +215,16 @@ export class VisualTurns {
     const run=this.matching(start,end,true);
     return run&&this.closed.includes(run)&&start<=run.startMs&&end>=run.endMs?run:undefined;
   }
+  /** A line waiting for the second changed frame is not a closed turn yet.
+   * It may only corroborate spelling already present in audio, never define
+   * playback bounds or supply a whole caption across a speaker change. */
+  spellingReference(start:number,end:number){
+    const matched=this.matching(start,end,true);
+    if(matched)return matched;
+    const r=this.previous;
+    if(r&&r.hits>=2&&Math.abs(r.startMs-150-start)<1150&&Math.abs(r.last+100-end)<1200&&
+       Math.min(end,r.last+100)-Math.max(start,r.startMs-150)>=Math.min(280,(end-start)*.6))return r;
+  }
   /** Recent repeated observations, rather than text equality across searches,
    * show that this same on-screen run has not closed yet. This only postpones
    * a provisional boundary; it supplies neither voice nor language evidence. */

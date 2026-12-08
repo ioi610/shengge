@@ -15,5 +15,10 @@ for(const p of files.filter(p=>/\.[mc]?js$/.test(p)))assert(!/127\.0\.0\.1:417[5
 const meta=JSON.parse(await readFile('dist/bundle-analysis.json','utf8'));
 assert(!Object.keys(meta.app.inputs).some(p=>/onnx|workspace|local-video|demo/.test(p)),'dashboard must not bundle player/model runtime twice');
 assert(!Object.values(meta).some(graph=>Object.keys(graph.inputs).some(p=>/local-asr-service|fast-transcription/.test(p))),'no native service in extension');
-assert(report.extension.downloadBytes<14_000_000,'extension size budget exceeded');assert.equal(report.recognition.separateInstall,false);
+const visualModel=extension['extension/vad/visual-captions.onnx'];
+assert.equal(visualModel?.length,16_631_306,'packaged visual model is required for first-play captions');
+assert.equal(createHash('sha256').update(visualModel).digest('hex'),'5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5');
+for(const file of ['VISUAL-CAPTIONS-LICENSE.txt','VISUAL-CAPTIONS-README.txt'])assert(extension['extension/vad/'+file]?.length,file);
+// Keep the prior runtime budget, plus the explicitly bundled OCR weights.
+assert(report.extension.downloadBytes<14_000_000+visualModel.length,'extension size budget exceeded');assert.equal(report.recognition.separateInstall,false);
 console.log('PASS: single extension, bundled runtime, persistent model cache, no Node/helper/local server permission, size budget.');

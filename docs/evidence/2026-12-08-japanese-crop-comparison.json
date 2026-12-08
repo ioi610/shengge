@@ -1,0 +1,272 @@
+{
+  "source": "https://www.bilibili.com/video/BV1xo4y1c7Pq/",
+  "method": "Native 640x360 video frames; packaged PP-OCRv5 unchanged; comparison against printed Japanese, not a human-verbatim transcript of all sounds. Only crop margin changed. No reference text supplied to inference.",
+  "cases": [
+    {
+      "timeSeconds": 41.7,
+      "printedJapaneseReference": "この攻略サイトって参考になる",
+      "before": null,
+      "after": null
+    },
+    {
+      "timeSeconds": 46.5,
+      "printedJapaneseReference": "チャーシューのこと「豚」って呼ぶの",
+      "before": {
+        "text": "原来叉烧在这家店被叫做「猪」啊",
+        "confidence": 0.9627354303995769,
+        "min": 0.5937190055847168,
+        "box": {
+          "left": 386,
+          "top": 77,
+          "width": 503,
+          "height": 37
+        }
+      },
+      "after": {
+        "text": "原来叉烧在这家店被叫做「豬」啊",
+        "confidence": 0.9751506805419922,
+        "min": 0.7333575487136841,
+        "box": {
+          "left": 386,
+          "top": 77,
+          "width": 503,
+          "height": 37
+        }
+      }
+    },
+    {
+      "timeSeconds": 52.5,
+      "printedJapaneseReference": "あ 時間だ ごめんなさい",
+      "before": {
+        "text": "あ時間だごめんなさい",
+        "confidence": 0.9927703201770782,
+        "min": 0.9490729570388794,
+        "box": {
+          "left": 510,
+          "top": 116,
+          "width": 260,
+          "height": 26
+        }
+      },
+      "after": {
+        "text": "あ時間だごめんなさい",
+        "confidence": 0.9946559429168701,
+        "min": 0.9688554406166077,
+        "box": {
+          "left": 510,
+          "top": 116,
+          "width": 260,
+          "height": 26
+        }
+      }
+    },
+    {
+      "timeSeconds": 57.2,
+      "printedJapaneseReference": "覚えることいっぱいあって",
+      "before": {
+        "text": "覚えることいっばいあって",
+        "confidence": 0.9605573564767838,
+        "min": 0.5760732293128967,
+        "box": {
+          "left": 498,
+          "top": 115,
+          "width": 281,
+          "height": 27
+        }
+      },
+      "after": {
+        "text": "覚えることいっぱいあって",
+        "confidence": 0.9759984066088995,
+        "min": 0.8316376805305481,
+        "box": {
+          "left": 498,
+          "top": 115,
+          "width": 281,
+          "height": 27
+        }
+      }
+    },
+    {
+      "timeSeconds": 59,
+      "printedJapaneseReference": "試験みたいだね",
+      "before": {
+        "text": "試験みたいだね",
+        "confidence": 0.9972265788487026,
+        "min": 0.9821227788925171,
+        "box": {
+          "left": 557,
+          "top": 113,
+          "width": 166,
+          "height": 29
+        }
+      },
+      "after": {
+        "text": "試験みたいだね",
+        "confidence": 0.9989602650914874,
+        "min": 0.9939858317375183,
+        "box": {
+          "left": 557,
+          "top": 113,
+          "width": 166,
+          "height": 29
+        }
+      }
+    },
+    {
+      "timeSeconds": 69.5,
+      "printedJapaneseReference": "練習したから 大丈夫",
+      "before": {
+        "text": "練習したから大丈夫",
+        "confidence": 0.9914684957928128,
+        "min": 0.9395484328269958,
+        "box": {
+          "left": 528,
+          "top": 115,
+          "width": 224,
+          "height": 27
+        }
+      },
+      "after": {
+        "text": "練習したから大丈夫",
+        "confidence": 0.9820846849017673,
+        "min": 0.8765075206756592,
+        "box": {
+          "left": 528,
+          "top": 115,
+          "width": 224,
+          "height": 27
+        }
+      }
+    },
+    {
+      "timeSeconds": 76.3,
+      "printedJapaneseReference": "大丈夫 大丈夫",
+      "before": {
+        "text": "大丈夫大丈夫",
+        "confidence": 0.9748633205890656,
+        "min": 0.9156810641288757,
+        "box": {
+          "left": 563,
+          "top": 116,
+          "width": 155,
+          "height": 26
+        }
+      },
+      "after": {
+        "text": "大丈夫大丈夫",
+        "confidence": 0.9806936780611674,
+        "min": 0.9168826341629028,
+        "box": {
+          "left": 563,
+          "top": 116,
+          "width": 155,
+          "height": 26
+        }
+      }
+    },
+    {
+      "timeSeconds": 84,
+      "printedJapaneseReference": "コールするんだって",
+      "before": {
+        "text": "コールすろんだって",
+        "confidence": 0.9953186511993408,
+        "min": 0.9635230302810669,
+        "box": {
+          "left": 536,
+          "top": 117,
+          "width": 209,
+          "height": 24
+        }
+      },
+      "after": {
+        "text": "コールするんだって",
+        "confidence": 0.9868028097682529,
+        "min": 0.9389511346817017,
+        "box": {
+          "left": 536,
+          "top": 117,
+          "width": 209,
+          "height": 24
+        }
+      }
+    },
+    {
+      "timeSeconds": 86,
+      "printedJapaneseReference": "ニンニクカラメ",
+      "before": {
+        "text": "ニンニクカラメ",
+        "confidence": 0.9362005591392517,
+        "min": 0.8412689566612244,
+        "box": {
+          "left": 557,
+          "top": 117,
+          "width": 163,
+          "height": 24
+        }
+      },
+      "after": {
+        "text": "ニンニクカラメ",
+        "confidence": 0.9787540776388985,
+        "min": 0.9488272070884705,
+        "box": {
+          "left": 557,
+          "top": 117,
+          "width": 163,
+          "height": 24
+        }
+      }
+    },
+    {
+      "timeSeconds": 89,
+      "printedJapaneseReference": "ニンニク入れますか",
+      "before": {
+        "text": "ニンニク入れますか",
+        "confidence": 0.9953823884328207,
+        "min": 0.9889047741889954,
+        "box": {
+          "left": 534,
+          "top": 116,
+          "width": 214,
+          "height": 25
+        }
+      },
+      "after": {
+        "text": "ニンニク入れますか",
+        "confidence": 0.9967076579729716,
+        "min": 0.9912187457084656,
+        "box": {
+          "left": 534,
+          "top": 116,
+          "width": 214,
+          "height": 25
+        }
+      }
+    },
+    {
+      "timeSeconds": 97.7,
+      "printedJapaneseReference": "ニンニクカラメで",
+      "before": {
+        "text": "ニンニクカラメ",
+        "confidence": 0.9898571627480643,
+        "min": 0.9714632034301758,
+        "box": {
+          "left": 545,
+          "top": 117,
+          "width": 186,
+          "height": 24
+        }
+      },
+      "after": {
+        "text": "ニンニクカラメで",
+        "confidence": 0.9565621837973595,
+        "min": 0.7011458873748779,
+        "box": {
+          "left": 545,
+          "top": 117,
+          "width": 186,
+          "height": 24
+        }
+      }
+    }
+  ]
+}

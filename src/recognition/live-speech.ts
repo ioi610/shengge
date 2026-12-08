@@ -7,6 +7,7 @@ import {dialogueLeadIn} from './dialogue-lead-in';
 import {captionFromReview} from '../captions/review-caption';
 import {languageCode} from '../captions/source-language';
 import {OriginalCaptions,type CaptionContext} from '../captions/original-captions';
+import {correctPrintedCaption} from '../captions/printed-caption-correction';
 import {reviewedTurn,agreeingReview} from './uncertain-turn';
 import {RecognitionTrace,visualCheckOutcome} from './recognition-trace';
 import {PendingTurns,PendingTurn} from './pending-turns';
@@ -410,7 +411,9 @@ export class LiveSpeech {
     if(printed && useVisual()){visualResult=printed;boundary={...boundary,text:printed.text,language:'ja',confidence:printed.confidence};}
    }
    if(boundary&&!error&&rangeEndMs===undefined&&!visualResult){const {text,language,confidence,...interval}=dialogueLeadIn(boundary,origin);const {pcm,...context}=sentences.captionAudio(interval);const printed=!independentBoundary?visual?.completeMatching(boundary.startMs,boundary.endMs):undefined;
-    const decoded=this.caption(pcm,verified,{...context,rate:video.playbackRate,continuation:this.lastBoundaryEnd!==undefined&&Math.abs(origin-this.lastBoundaryEnd)<=150,printed});
+    const spelling=visual?.spellingReference(boundary.startMs,boundary.endMs);
+    const decoded=this.caption(pcm,verified,{...context,rate:video.playbackRate,continuation:this.lastBoundaryEnd!==undefined&&Math.abs(origin-this.lastBoundaryEnd)<=150,printed})
+     .then(caption=>correctPrintedCaption(caption,spelling));
     boundary={...interval,caption:printed?decoded.then(caption=>{
      if(!caption || this.disposed || !sameJapaneseSpeech(printed.text,{language:caption.language,segments:[{...caption,startMs:0,endMs:pcm.length/16}]}))return caption;
      this.original.confirmFromPrintedSpeech();

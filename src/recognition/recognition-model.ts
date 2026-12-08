@@ -8,9 +8,12 @@ export async function verifiedModel(onProgress:(p:ModelProgress)=>void,signal:Ab
  signal.throwIfAborted();
  const progress=(stage:ModelProgress['stage'],loaded=0)=>onProgress({stage,loaded,total:spec.bytes});
  const digest=async(bytes:ArrayBuffer)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
- if(desktopTraining && spec===RECOGNITION_MODEL){
+ const packaged=spec.url.startsWith('chrome-extension:');
+ if(packaged || desktopTraining && spec===RECOGNITION_MODEL){
   progress('verifying');
-  const response=await fetch(new URL('./asr/ggml-small-q5_1.bin',location.href),{signal});
+  // Packaged extension URLs are not supported by Cache.put. They already
+  // live on disk; verify them directly instead of duplicating them in CacheStorage.
+  const response=await fetch(packaged?spec.url:new URL('./asr/ggml-small-q5_1.bin',location.href),{signal});
   if(!response.ok)throw new Error('缺少桌面端语音模型，请重新安装声格。');
   const bytes=await response.arrayBuffer();
   if(bytes.byteLength!==spec.bytes||await digest(bytes)!==spec.sha256)throw new Error('桌面端语音模型校验失败，请重新安装声格。');

@@ -8,6 +8,7 @@
 - `original-captions.ts`、`background-captions.ts`、`review-caption.ts`：原字幕证据、后台识别结果与复核。
 - `source-language.ts`、`caption-language-evidence.ts`：自动语言证据；`caption-continuity.ts` 处理连续性。
 - `visual-caption-reader.ts`、`visual-character-dictionary.json`、`visual-kana/kanji.ts`：画面文字读取及字符校正。
+- `printed-caption-correction.ts`：用稳定画面证据校正已识别长句中的单个浊音／半浊音差异，不追加未识别后文。
 - `visual-turns.ts`、`unconfirmed-visual-turns.ts`、`printed-language-history.ts`、`printed-reference-line.ts`、`printed-inference-cache.ts`：视觉字幕时间线、历史与缓存。
 - `live-playback-captions.ts`、`playback-subtitle-timeline.ts`：普通播放自动字幕与延迟到达句子的显示队列。
 - `subtitle-overlay.ts`、`subtitle-controls.ts`：透明叠加显示与开关。
@@ -21,6 +22,8 @@
 避免短感叹词误锁语言、迟到字幕丢失、上一集文本污染下一集。字幕开关和原站字幕互斥应保留；透明背景不能被播放器样式覆盖。自动语言重置随视频生命周期，手动选择优先。
 
 采集窗口最多 4 秒，保留 1 秒重叠；积压时不扩大窗口。至少 1.6 秒上下文且 0.3 秒低能量停顿可提前提交，每次至少有 0.6 秒新音频。静音检测只决定提交时机，不裁剪音轨、不确定练习边界。对齐词必须有有限、正向且位于采集范围内的时间；不要靠降低文本置信度阈值填满字幕。
+
+画面辅助模型随扩展和桌面包安装，继续校验大小与 SHA-256，首次播放不等待外网下载。360p 等低清视频的原文 OCR 保留三像素原图边缘，避免裁切破坏小假名笔画；不修改声音边界、语言门槛或把画面文字直接当成音轨。
 
 ## 修改后验证
 

@@ -6,9 +6,10 @@ import {PrintedInferenceCache} from './printed-inference-cache';
 import {printedReferenceLine, type PrintedBox as Line} from './printed-reference-line';
 import { verifiedModel } from '../recognition/recognition-model';
 
+declare const __SHENGGE_QA__:boolean;
+
 // One PP-OCRv5 session recognizes both printed lines in the observed frame.
 const model = {
-  url: 'https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx',
   bytes: 16631306,
   sha256: '5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5',
   cache: 'shengge-visual-ocr-v5',
@@ -354,13 +355,20 @@ export class VisualCaptionReader {
       const box=candidates[0]??outlinedSubtitleLine(pixels)[0];
       if(!box)return;
       // Copy the observed frame before starting any asynchronous work.
-      const dimensions=this.prepare(box);
+      // A 360p frame has only ~12 native pixels per kana. Cutting exactly
+      // around the locator's ink opens enclosed strokes during masking (る→ろ,
+      // ぱ→ば, or a missing final で), despite a high OCR confidence. Preserve
+      // three native pixels on each side; keep localization/tracking unchanged.
+      const margin=video.videoWidth<=720?Math.ceil(3*width/sourceWidth):0;
+      const dimensions=this.prepare(box,margin);
       if (!dimensions) return;
       if (!this.session) {
         ort.env.wasm.numThreads = 1;
         ort.env.wasm.proxy = false;
         ort.env.wasm.wasmPaths = chrome.runtime.getURL('vad/');
-        this.session = verifiedModel(() => {}, this.controller.signal, model).then((bytes) =>
+        // The first spoken line must not wait for a remote model download.
+        // Keep the same verified weights in the extension/app installation.
+        this.session = verifiedModel(() => {}, this.controller.signal, {...model,url:chrome.runtime.getURL('vad/visual-captions.onnx')}).then((bytes) =>
           ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] }),
         );
       }
@@ -428,7 +436,8 @@ export class VisualCaptionReader {
           ? await this.readReference(ctx, box, session)
           : undefined;
       return { text: text.trim(), confidence: mean, min, box, reference };
-    } catch {
+    } catch (error) {
+      if(typeof __SHENGGE_QA__!=='undefined'&&__SHENGGE_QA__)console.debug('[声格画面字幕]',String(error));
       this.failed = true;
     }
   }
@@ -500,7 +509,11 @@ export class VisualCaptionReader {
       this.referenceFailed = true;
     }
   }
-  private prepare(box: Line) {
+  private prepare(box: Line, margin=0) {
+    if(margin){
+      const left=Math.max(0,box.left-margin),top=Math.max(0,box.top-margin);
+      box={left,top,width:Math.min(this.capture.width,box.left+box.width+margin)-left,height:Math.min(this.capture.height,box.top+box.height+margin)-top};
+    }
     const scaled = Math.ceil((48 * box.width) / box.height);
     if (scaled > 1400) return;
     const width = Math.max(320, Math.ceil(scaled / 8) * 8);
