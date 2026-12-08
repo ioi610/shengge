@@ -4,7 +4,7 @@ import type { Transcript } from './background-captions';
 import type {SpeakerFrame} from '../recognition/speaker-turns';
 import type {SpeakerWindow} from '../recognition/turn-model';
 import type {PendingTurn} from '../recognition/pending-turns';
-export type Reading = { text: string; confidence: number; min: number; reference?: string };
+export type Reading = { text: string; confidence: number; min: number; reference?: string; originalJapaneseRow?:boolean };
 export type VisualTurn = {
   text: string;
   confidence: number;
@@ -80,7 +80,7 @@ export class VisualTurns {
       reading.confidence >= this.readingThreshold &&
       reading.min >= 0.65 &&
       reading.text.length <= 90 &&
-      /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(reading.text) &&
+      (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(reading.text) || reading.originalJapaneseRow===true && reading.confidence>=.97 && reading.min>=.8 && /^[\p{Script=Han}々\s\p{P}]{2,24}$/u.test(reading.text)) &&
       /^[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{P}\p{N}\sー〜～]+$/u.test(reading.text);
     if (
       valid &&

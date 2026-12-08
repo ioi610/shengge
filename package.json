@@ -1,6 +1,6 @@
 {
   "name": "kotoba-scene",
-  "version": "0.8.43",
+  "version": "0.8.44",
   "private": true,
   "type": "module",
   "description": "声格 Chrome 扩展：多语言对白复读、跟读和接话自评",

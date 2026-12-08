@@ -1,0 +1,234 @@
+{
+  "source": "https://www.bilibili.com/video/BV1xo4y1c7Pq/",
+  "referenceKind": "burned-in Japanese captions, not a human verbatim audio transcript",
+  "resolution": "360p",
+  "date": "2026-12-08",
+  "baselineVersion": "0.4.13 (29) / 0.8.43",
+  "updatedVersion": "0.4.14 (30) / 0.8.44",
+  "runs": {
+    "baseline": {
+      "startSeconds": 65,
+      "rows": [
+        {
+          "printedReference": "練習したから大丈夫",
+          "segments": [
+            {
+              "startMs": 68952,
+              "endMs": 70891,
+              "text": "練習したから大丈夫",
+              "confidence": 0.9820846849017673,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "大丈夫 大丈夫",
+          "segments": [
+            {
+              "startMs": 73908,
+              "endMs": 77012,
+              "text": "大秀ファン\n大秀ファン",
+              "confidence": 0.842179024219513,
+              "language": "japanese"
+            }
+          ]
+        },
+        {
+          "printedReference": "ニンニク入れますか",
+          "segments": [
+            {
+              "startMs": 77258,
+              "endMs": 79946,
+              "text": "ニンニク入れますか",
+              "confidence": 0.7492192962339946,
+              "language": "japanese"
+            }
+          ]
+        },
+        {
+          "printedReference": "コールするんだって",
+          "segments": [
+            {
+              "startMs": 82891,
+              "endMs": 85606,
+              "text": "コールするんだって",
+              "confidence": 0.9868028097682529,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "ニンニクカラメ",
+          "segments": [
+            {
+              "startMs": 85869,
+              "endMs": 87140,
+              "text": "ニンニクカラメ",
+              "confidence": 0.9787540776388985,
+              "language": "ja"
+            }
+          ]
+        }
+      ],
+      "questions": []
+    },
+    "after2": {
+      "startSeconds": 67,
+      "rows": [
+        {
+          "printedReference": "練習したから大丈夫",
+          "segments": [
+            {
+              "startMs": 69019,
+              "endMs": 70924,
+              "text": "練習したから大丈夫",
+              "confidence": 0.9820846849017673,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "大丈夫 大丈夫",
+          "segments": [
+            {
+              "startMs": 74325,
+              "endMs": 76930,
+              "text": "大丈夫大丈夫",
+              "confidence": 0.9785808722178141,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "ニンニク入れますか",
+          "segments": [
+            {
+              "startMs": 77266,
+              "endMs": 79953,
+              "text": "任肉入れますか",
+              "confidence": 0.6205860475699106,
+              "language": "japanese"
+            }
+          ]
+        },
+        {
+          "printedReference": "コールするんだって",
+          "segments": [
+            {
+              "startMs": 82873,
+              "endMs": 85639,
+              "text": "コールするんだって",
+              "confidence": 0.9868028097682529,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "ニンニクカラメ",
+          "segments": [
+            {
+              "startMs": 85736,
+              "endMs": 87174,
+              "text": "ニンニクカラメ",
+              "confidence": 0.9787540776388985,
+              "language": "ja"
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "cue": "練習したから大丈夫",
+          "answer": "大丈夫大丈夫",
+          "revealed": true,
+          "rating": "can"
+        },
+        {
+          "cue": "大丈夫大丈夫",
+          "answer": "任肉入れますか",
+          "revealed": true,
+          "rating": null
+        }
+      ]
+    },
+    "production": {
+      "startSeconds": 67,
+      "rows": [
+        {
+          "printedReference": "練習したから大丈夫",
+          "segments": [
+            {
+              "startMs": 69019,
+              "endMs": 70891,
+              "text": "練習したから大丈夫",
+              "confidence": 0.9820846849017673,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "大丈夫 大丈夫",
+          "segments": [
+            {
+              "startMs": 74325,
+              "endMs": 76964,
+              "text": "大丈夫大丈夫",
+              "confidence": 0.9785808722178141,
+              "language": "ja"
+            }
+          ]
+        },
+        {
+          "printedReference": "ニンニク入れますか",
+          "segments": [
+            {
+              "startMs": 77271,
+              "endMs": 80689,
+              "text": "任役入れますか",
+              "confidence": 0.6188518789907297,
+              "language": "japanese"
+            }
+          ]
+        },
+        {
+          "printedReference": "コールするんだって",
+          "segments": [
+            {
+              "startMs": 82365,
+              "endMs": 85328,
+              "text": "入れますか?\nって聞かれたら、コールするんだって",
+              "confidence": 0.7575307991355658,
+              "language": "japanese"
+            }
+          ]
+        },
+        {
+          "printedReference": "ニンニクカラメ",
+          "segments": [
+            {
+              "startMs": 85803,
+              "endMs": 87074,
+              "text": "ニンニクカラメ",
+              "confidence": 0.9787540776388985,
+              "language": "ja"
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "cue": "練習したから大丈夫",
+          "answer": "大丈夫大丈夫",
+          "revealed": true,
+          "rating": "can"
+        },
+        {
+          "cue": "大丈夫大丈夫",
+          "answer": "任役入れますか",
+          "revealed": true,
+          "rating": null
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import {matchesPriorPrint} from '../captions/printed-language-history';
 import type {Segment} from '../core/domain';
+import {PrintedJapaneseRow} from '../captions/printed-japanese-row';
 import {VisualCaptionReader} from '../captions/visual-caption-reader';
 import {exactShortJapaneseSpeech,VisualTurns,sameJapaneseSpeech,type VisualTurn} from '../captions/visual-turns';
 import {UnconfirmedVisualTurns} from '../captions/unconfirmed-visual-turns';
@@ -31,6 +32,7 @@ export class LiveSpeech {
  preparationStatus='正在准备离线识别';
  resumePosition?:number;
  private visualReader?:VisualCaptionReader;
+ private japaneseRow=new PrintedJapaneseRow();
  private selectedLanguage?:string;
  private visualBusy=false;
  get detectedLanguage(){return languageCode(this.language);}
@@ -66,7 +68,7 @@ export class LiveSpeech {
   // Load an already downloaded model while the user chooses where to start.
   void this.transport('warmup').catch(()=>{});
  }
- useLanguage(language?:string){this.selectedLanguage=languageCode(language);this.original.setLanguage(language);}
+ useLanguage(language?:string){this.japaneseRow.reset();this.selectedLanguage=languageCode(language);this.original.setLanguage(language);}
  private observeLanguage(text:string,language?:string){this.original.observe(text,language);}
  private caption(pcm:Float32Array,verified?:Caption,context?:CaptionContext){return this.original.enqueue(pcm,verified,context);}
  async detect(signal:AbortSignal,onPhase?:(phase:SearchPhase)=>void,rangeEndMs?:number):Promise<LiveBoundary|undefined>{
@@ -218,9 +220,11 @@ export class LiveSpeech {
     sampleTime=position;this.visualBusy=true;
     const reader=this.visualReader??=new VisualCaptionReader();
     let observed=false;
-    void reader.read(video,this.chineseRequested).then(read=>{
+    void reader.read(video,this.chineseRequested).then(raw=>{
      if(settled||signal.aborted||!active||!this.adapter.valid||video.seeking||Math.abs(this.adapter.position-position)>650)return;
      observed=true;
+     const read=this.japaneseRow.observe(position,raw,`${video.videoWidth}x${video.videoHeight}`,languageCode(this.original.audioConfirmedLanguage)==='ja');
+     if(typeof __SHENGGE_QA__!=='undefined'&&__SHENGGE_QA__&&raw&&/^[\p{Script=Han}\s\p{P}]+$/u.test(raw.text))console.debug('[声格短句]',JSON.stringify({position,text:raw.text,confidence:raw.confidence,min:raw.min,anchored:read?.originalJapaneseRow,audioLanguage:this.original.audioConfirmedLanguage}));
      if(read && read.confidence>=.93)trace.visual('reads');
      visual.observe(position,read,true);
      // Use the complete repeated run for audio verification. A temporary
