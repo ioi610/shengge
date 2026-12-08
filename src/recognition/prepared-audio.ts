@@ -3,8 +3,10 @@ import {verifyBackend} from '../extension/backend-status';
 import {AudioSourceUnavailable} from '../playback/page-audio';
 const MAX_BYTES=128*1024*1024;
 export async function fetchAudio(url:string,signal:AbortSignal,progress:(bytes:number,total?:number)=>void){
- const response=await fetch(url,{signal,credentials:'omit',redirect:'error'});
- if(!response.ok||!response.body)throw new Error('音轨地址已过期或读取失败，请刷新原站视频后重试分析。');
+ let response:Response;
+ try{response=await fetch(url,{signal,credentials:'omit',redirect:'error'});}
+ catch(error){signal.throwIfAborted();if((error as Error).name==='AbortError')throw error;throw new AudioSourceUnavailable('原站音轨暂时无法直接读取，可继续播放，改用实时跟读或从头采集音轨。');}
+ if(!response.ok||!response.body)throw new AudioSourceUnavailable('原站音轨暂时无法直接读取，可继续播放，改用实时跟读或从头采集音轨。');
  const total=Number(response.headers.get('content-length'))||undefined;
  if(total&&total>MAX_BYTES)throw new Error('音轨超过当前分析容量，请使用较短的视频。');
  const reader=response.body.getReader(),chunks:Uint8Array[]=[];let size=0;

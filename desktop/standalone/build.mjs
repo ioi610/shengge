@@ -22,12 +22,15 @@ for(const size of [16,32,128,256,512])for(const scale of [1,2]){
  execFileSync('sips',['-z',String(size*scale),String(size*scale),path.join(root,'assets/branding/macos-icon-1024.png'),'--out',path.join(icons,`icon_${size}x${size}${suffix}.png`)],{stdio:'ignore'});
 }
 const icon=path.join(root,'dist/standalone.icns');execFileSync('iconutil',['-c','icns',icons,'-o',icon]);
-const outputs=await packager({dir:stage,name:'声格',platform:'darwin',arch:'arm64',electronVersion,electronZipDir:process.env.SHENGGE_ELECTRON_ZIP_DIR,appBundleId:'app.shengge.desktop',appVersion:desktopVersion,buildVersion:String(desktopBuild),icon,out:path.join(root,'dist/standalone-packaged'),overwrite:true,asar:false,extendInfo:{LSApplicationCategoryType:'public.app-category.education',NSMicrophoneUsageDescription:'用于声格跟读练习',NSHighResolutionCapable:true}});
-const bundle=path.join(outputs[0],'声格.app');await cp(training,path.join(bundle,'Contents/Resources/training'),{recursive:true});
+// Keep the physical bundle/executable paths ASCII: this Electron build fails ANGLE initialization
+// when launched from a localized bundle path on macOS. Localize the display name instead.
+const outputs=await packager({dir:stage,name:'Shengge',platform:'darwin',arch:'arm64',electronVersion,electronZipDir:process.env.SHENGGE_ELECTRON_ZIP_DIR,appBundleId:'app.shengge.desktop',appVersion:desktopVersion,buildVersion:String(desktopBuild),icon,out:path.join(root,'dist/standalone-packaged'),overwrite:true,asar:false,extendInfo:{LSApplicationCategoryType:'public.app-category.education',NSMicrophoneUsageDescription:'用于声格跟读练习',NSHighResolutionCapable:true}});
+const bundle=path.join(outputs[0],'Shengge.app');
+execFileSync('/usr/libexec/PlistBuddy',['-c','Set :CFBundleDisplayName 声格',path.join(bundle,'Contents/Info.plist')]);await cp(training,path.join(bundle,'Contents/Resources/training'),{recursive:true});
 // The translation runtime remains an unmodified signed vendor bundle.
 await cp(process.env.SHENGGE_TRANSLATOR_APP||path.join(old,'Helpers/Brave Browser.app'),path.join(bundle,'Contents/Resources/translation-runtime/Brave Browser.app'),{recursive:true,verbatimSymlinks:true});
 const frameworks=path.join(bundle,'Contents/Frameworks');
 for(const entry of await readdir(frameworks))if(entry.endsWith('.app')||entry.endsWith('.framework'))execFileSync('codesign',['--force','--deep','--sign','-',path.join(frameworks,entry)],{stdio:'inherit'});
 execFileSync('codesign',['--force','--sign','-',bundle],{stdio:'inherit'});
 execFileSync('codesign',['--verify','--deep','--strict',bundle],{stdio:'inherit'});
-const dest=path.join(release,'声格-独立桌面.app');await rm(dest,{recursive:true,force:true});await rename(bundle,dest);console.log(dest);
+const dest=path.join(release,'Shengge.app');await rm(dest,{recursive:true,force:true});await rename(bundle,dest);console.log(dest);

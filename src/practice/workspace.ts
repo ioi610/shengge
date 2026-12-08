@@ -85,7 +85,7 @@ export class Workspace {
   const video=this.adapter.video;
   const oldStatus=this.lastCaptionStatus;
   const missingPractice=desktopTraining&&visible&&s&&!s.text&&!this.playbackTimeline.match(s.startMs/1000,s.endMs/1000);
-  const listen=(ordinary||missingPractice)&&this.showCaptions&&!this.nativeCaptions&&!this.hasCaptionText&&!this.preparingFile;
+  const listen=(ordinary||missingPractice)&&this.showCaptions&&!this.nativeCaptions&&!line?.text&&!this.preparingFile;
   if(listen&&!video.paused&&!video.ended&&!video.seeking&&video.readyState>=3){
    this.playbackReader??=new LivePlaybackCaptions(video,()=>this.sourceLanguage,this.playbackTimeline);
   }else if(!listen)this.stopPlaybackReader();
@@ -97,7 +97,7 @@ export class Workspace {
   const discoveringText=desktopTraining&&this.showCaptions&&this.discovering&&!this.nativeCaptions&&e?.mode!=='cue'
    ?this.playbackTimeline.at(video.currentTime):'';
   const practiceText=missingPractice?this.playbackTimeline.at(video.currentTime):'';
-  const caption=preview?.text||line?.text||cached||practiceText||discoveringText||(ordinary&&this.showCaptions&&!this.nativeCaptions&&!this.hasCaptionText?this.playbackTimeline.text(video.currentTime,performance.now()/1000):'');
+  const caption=preview?.text||line?.text||cached||practiceText||discoveringText||(ordinary&&this.showCaptions&&!this.nativeCaptions?this.playbackTimeline.text(video.currentTime,performance.now()/1000):'');
   const hint=listen&&!caption&&!this.playbackReader?.hasLines
    ? video.paused?'播放后自动识别字幕':this.lastCaptionStatus??'正在准备自动字幕…'
    : '';
@@ -184,7 +184,7 @@ export class Workspace {
   }catch(e){if(!this.disposed){this.error=message(e);this.showNotice();}}
   finally{this.originalPlaybackBusy=false;if(!this.disposed)this.renderControls();}
  }
- private async act(action:()=>Promise<any>|any){if(this.actionBusy)return;const restore=captureFocus(this.root,previous=>this.focusFallback(previous));this.actionBusy=true;this.error='';this.retryLive=undefined;this.searchDone=false;try{await action();}catch(e){this.error=message(e);this.showNotice();}finally{this.actionBusy=false;restore();if(this.settingsReady)queueMicrotask(()=>void this.saveCompactSettings());if(this.engine?.state==='PRACTICE_DONE')this.engineChanged();}}
+ private async act(action:()=>Promise<any>|any){if(this.actionBusy)return;const restore=captureFocus(this.root,previous=>this.focusFallback(previous));this.actionBusy=true;this.error='';this.retryLive=undefined;this.searchDone=false;try{await action();}catch(e){this.error=message(e);this.showNotice();}finally{this.actionBusy=false;if(!this.disposed)this.renderControls();restore();if(this.settingsReady)queueMicrotask(()=>void this.saveCompactSettings());if(this.engine?.state==='PRACTICE_DONE')this.engineChanged();}}
  private showNotice(){
   const e=this.engine;let content='';let action:{label:string;run:()=>void}|undefined;let error=false;
   if(this.error){content=this.error;error=true;if(this.pendingClipSave)action={label:'重试保存练习',run:()=>void this.act(()=>this.finishSave())};else if(this.retryLive){const retry=this.retryLive;action={label:this.captureRetry?'重新采集（从头）':this.analysisPending?'继续分析':'重试识别',run:()=>void this.act(retry)};}}
@@ -394,13 +394,14 @@ export class Workspace {
   return null;
  }
  private preserveFocus(update:()=>void){const restore=captureFocus(this.root,previous=>this.focusFallback(previous));update();restore();}
+ private waitingSentenceActions(){return h('div',{class:'sentence-actions',role:'group','aria-label':'常用本句操作'},...([['replay','重播本句'],['skip','跳过本句（已掌握）'],['extra','加练5遍']]as const).map(([icon,label])=>compactButton(icon,label,()=>{},{disabled:true,title:'识别到当前句后可用'})));}
  private renderControls(){if(this.newPractice)this.newPractice.disabled=this.discovering||this.actionBusy||Boolean(this.pendingClipSave)||Boolean(this.engine?.saving);this.preserveFocus(()=>this.drawControls());this.announce();if(desktopTraining)this.root.dispatchEvent(new Event('desktop-state'));}
  private drawControls(){this.controls.replaceChildren();for(const child of Array.from(this.extras.children))if(child!==this.settingsForm?.form||this.discovering||this.engine&&!['listen','shadow'].includes(this.engine.mode))child.remove();this.showNotice();if(this.discovering){
    const preparing=this.analysisPending&&!this.captureRetry;
    this.controls.append(h('div',{class:'control-row'},
     preparing&&this.originalPlaybackControl(),
     preparing?button('暂停分析',()=>this.liveAbort?.abort(),'text small',{'data-focus-key':'live-pause'}):compactButton('pause',this.captureRetry?'停止采集分析（下次从头采集）':'暂停即时练习',()=>this.liveAbort?.abort(),{class:'button compact-icon dock-play','data-focus-key':'live-pause'}),
-    text(this.analysisPending?this.analysisStatus:this.livePhase==='preparing'?this.live?.preparationStatus??'正在准备离线识别':this.livePhase==='waiting-review'?'正在识别 · 完成后从这里继续播放':this.livePhase==='confirming'?'正在确认这句对白':this.livePhase==='searching'?'原片继续播放 · 等待下一句对白':this.livePhase==='reconnecting'?'正在自动恢复音频采集':this.livePhase==='recovering'?'继续听取对白 · 自动确认完整句':'播放中 · 自动寻找下一句对白','muted')));
+    this.waitingSentenceActions(),text(this.analysisPending?this.analysisStatus:this.livePhase==='preparing'?this.live?.preparationStatus??'正在准备离线识别':this.livePhase==='waiting-review'?'正在识别 · 完成后从这里继续播放':this.livePhase==='confirming'?'正在确认这句对白':this.livePhase==='searching'?'原片继续播放 · 等待下一句对白':this.livePhase==='reconnecting'?'正在自动恢复音频采集':this.livePhase==='recovering'?'继续听取对白 · 自动确认完整句':'播放中 · 自动寻找下一句对白','muted')));
    return;
   }
   const e=this.engine;if(!e){
@@ -408,7 +409,7 @@ export class Workspace {
    const label=retry?(this.captureRetry?'重新采集（从头）':this.analysisPending?'继续分析':this.error?'重试识别':'继续跟读'):needsAnalysis?'分析整段对白':'开始边播边练';
    const run=()=>retry?void this.act(retry):desktopTraining&&!needsAnalysis?void this.desktopMode('shadow'):void this.beginLive();
    this.controls.append(h('div',{class:'control-row'},needsAnalysis&&this.originalPlaybackControl(),
-    needsAnalysis?button(label,run,'soft small',{'data-focus-key':'transport',disabled:!Number.isFinite(this.adapter.duration)||Boolean(this.pendingClipSave)}):compactButton('play',label,run,{class:'button compact-icon dock-play','data-focus-key':'transport',disabled:!Number.isFinite(this.adapter.duration)||Boolean(this.pendingClipSave)}),this.time));
+    needsAnalysis?button(label,run,'soft small',{'data-focus-key':'transport',disabled:!Number.isFinite(this.adapter.duration)||Boolean(this.pendingClipSave)}):compactButton('play',label,run,{class:'button compact-icon dock-play','data-focus-key':'transport',disabled:!Number.isFinite(this.adapter.duration)||Boolean(this.pendingClipSave)}),this.waitingSentenceActions(),this.time));
    this.renderSettings();if(this.options.external)this.extras.append(button('学习记录',()=>this.options.onRecords(),'text small'));return;
   }
   if(!e.saving){const stage=e.mode==='cue'?'cue':e.mode==='done'?'result':'practice';if(this.stage!==stage){this.stage=stage;}}const busy=e.saving||e.state==='SEEKING';

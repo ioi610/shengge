@@ -1,2 +1,2 @@
-export const desktopVersion='0.4.10';
-export const desktopBuild=26;
+export const desktopVersion='0.4.11';
+export const desktopBuild=27;

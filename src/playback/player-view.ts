@@ -23,7 +23,9 @@ const surfaceCSS=`
 html[data-sg-player]{overflow:hidden!important}
 html[data-sg-player] body{overflow:hidden!important}
 html[data-sg-player] :is(html,body,body *):has([data-sg-surface]){transform:none!important;translate:none!important;scale:none!important;contain:none!important;filter:none!important;perspective:none!important;opacity:1!important;clip-path:none!important;isolation:auto!important;z-index:auto!important;overflow:visible!important;will-change:auto!important;container-type:normal!important}
-html[data-sg-player] body *:not(:has([data-sg-surface])):not([data-sg-surface]):not([data-sg-surface] *){visibility:hidden!important;pointer-events:none!important}
+html[data-sg-player] body *:not(:has([data-sg-surface])):not([data-sg-surface]):not([data-sg-surface] *):not(.bili-mini-mask):not(.bili-mini-mask *){visibility:hidden!important;pointer-events:none!important}
+html[data-sg-player] body .bili-mini-mask,html[data-sg-player] body .bili-mini-mask *{visibility:visible!important;pointer-events:auto!important}
+html[data-sg-player] body .bili-mini-mask{position:fixed!important;z-index:2147483647!important}
 html[data-sg-player] [data-sg-surface]{position:fixed!important;inset:auto!important;left:var(--sg-x)!important;top:var(--sg-y)!important;width:var(--sg-w)!important;height:var(--sg-h)!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;z-index:2147483646!important;overflow:hidden!important;background:#050607!important;border-radius:12px!important}
 html[data-sg-player] [data-sg-surface] video{object-fit:contain!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;left:0!important;top:0!important}
 html[data-sg-player] [data-sg-surface] .html5-video-container{width:100%!important;height:100%!important}

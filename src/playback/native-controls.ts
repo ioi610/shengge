@@ -115,12 +115,13 @@ export class NativeControls {
  private positionMenu(){
   if(!this.menu||!this.anchor)return;
   const p=this.surface.getBoundingClientRect(),a=this.anchor.getBoundingClientRect();
-  const maxHeight=Math.max(80,a.top-p.top-12);
+  const bottom=Math.min(a.top,p.bottom)-8;
+  const maxHeight=Math.max(80,bottom-p.top-8);
   this.menu.style.setProperty('--sg-native-height',maxHeight+'px');
   this.menu.style.setProperty('--sg-native-width',Math.max(120,p.width-16)+'px');
   const r=this.menu.getBoundingClientRect();
   this.menu.style.setProperty('--sg-native-left',Math.max(p.left+8,Math.min(a.right-r.width,p.right-r.width-8))+'px');
-  this.menu.style.setProperty('--sg-native-top',Math.max(p.top+8,a.top-r.height-8)+'px');
+  this.menu.style.setProperty('--sg-native-top',Math.max(p.top+8,bottom-r.height)+'px');
  }
  private menuChoice=(event:MouseEvent)=>{if((event.target as Element).closest('[role=menuitemradio],.bpx-player-ctrl-quality-menu-item,.bpx-player-ctrl-eplist-multi-menu-item')){const menu=this.menu;queueMicrotask(()=>{if(this.menu===menu)this.closeMenu();});}};
  private closeMenu(){
