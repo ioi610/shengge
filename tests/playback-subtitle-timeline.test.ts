@@ -21,3 +21,13 @@ test('a seek clears late display work and restores cached text by media time',()
  assert.equal(subtitles.text(8.5,.2),'八秒');
  assert.equal(subtitles.text(0,.3),'');
 });
+
+// Caption cache may include a full ASR chunk across two practice sentences.
+test('cue matching excludes a cached line that extends into the hidden answer',()=>{
+ const subtitles=new PlaybackSubtitleTimeline();
+ subtitles.add({start:1,end:4,text:'Prompt and hidden answer'});
+ assert.equal(subtitles.match(1,3),'Prompt and hidden answer');
+ assert.equal(subtitles.match(1,3,true),undefined);
+ subtitles.add({start:1.1,end:2.9,text:'Prompt only'});
+ assert.equal(subtitles.match(1,3,true),'Prompt only');
+});

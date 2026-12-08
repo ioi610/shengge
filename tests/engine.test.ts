@@ -327,3 +327,14 @@ test('failed first stage completion stays in practice until retry succeeds',asyn
  await f.engine.beginQuestions(true);assert.equal(f.engine.mode,'listen');assert.equal(f.engine.clip.firstStageCompleted,undefined);assert.equal(f.engine.clip.progress.a.reason,undefined);f.setFail(false);await f.engine.retry();assert.equal(f.engine.mode,'cue');assert.equal(f.engine.clip.firstStageCompleted,true);
  }finally{f.engine.dispose();}
 });
+
+test('cue captions expose the prompt first and the target only after reveal',async()=>{
+ const f=await setup();try{
+  const clip=f.root.clips[f.client.clip!.id];clip.segments[0].text='Known context';
+  clip.segments.push({id:'b',revision:1,startMs:300,endMs:400,source:'manual',text:'Hidden answer'});clip.progress.b={count:0,target:20};f.client.clip=structuredClone(clip);
+  await f.engine.beginQuestions();assert.equal(f.engine.promptCaption?.text,'Known context');assert.equal(Boolean(f.engine.answerCaption),false);
+  await f.engine.prompt();await step(f.video);assert.equal(f.engine.state,'WAIT_ANSWER');assert.equal(Boolean(f.engine.answerCaption),false);
+  await f.engine.reveal();assert.equal(f.engine.promptCaption,undefined);assert.equal(f.engine.answerCaption?.text,'Hidden answer');
+  await step(f.video);assert.equal(f.engine.answerCaption?.text,'Hidden answer','revealed subtitle remains after playback');
+ }finally{f.engine.dispose();}
+});

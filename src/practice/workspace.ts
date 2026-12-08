@@ -81,28 +81,31 @@ export class Workspace {
   const e=this.engine,visible=e&&!this.discovering&&this.showCaptions&&['listen','shadow'].includes(e.mode);const s=e?.segment;
   const preview=this.showCaptions && this.discovering ? this.live?.preview : undefined;
   const ordinary=desktopTraining&&!e&&!this.discovering;
-  const line=visible?s:desktopTraining&&this.showCaptions&&!this.discovering?(ordinary?this.playbackCaption():e?.answerCaption):undefined;
+  const line=visible?s:this.showCaptions&&!this.discovering?(ordinary?this.playbackCaption():e?.answerCaption??e?.promptCaption):undefined;
   const video=this.adapter.video;
   const oldStatus=this.lastCaptionStatus;
-  const missingPractice=desktopTraining&&visible&&s&&!s.text&&!this.playbackTimeline.match(s.startMs/1000,s.endMs/1000);
+  const automatic=desktopTraining||this.options?.external;
+  const missingPractice=automatic&&line&&!line.text&&!this.playbackTimeline.match(line.startMs/1000,line.endMs/1000,e?.mode==='cue');
   const listen=(ordinary||missingPractice)&&this.showCaptions&&!this.nativeCaptions&&!line?.text&&!this.preparingFile;
   if(listen&&!video.paused&&!video.ended&&!video.seeking&&video.readyState>=3){
    this.playbackReader??=new LivePlaybackCaptions(video,()=>this.sourceLanguage,this.playbackTimeline);
-  }else if(!listen)this.stopPlaybackReader();
+  }
+  this.playbackReader?.setCapturing(Boolean(listen));
   this.lastCaptionStatus=this.playbackReader?.status;
   if(desktopTraining&&(oldStatus!==this.lastCaptionStatus||this.timelineRevision!==this.playbackTimeline.revision)){
    this.timelineRevision=this.playbackTimeline.revision;this.root.dispatchEvent(new Event('desktop-state'));
   }
-  const cached=desktopTraining&&this.showCaptions&&!this.discovering&&line&&!line.text?this.playbackTimeline.match(line.startMs/1000,line.endMs/1000):undefined;
+  const cached=automatic&&this.showCaptions&&!this.discovering&&line&&!line.text?this.playbackTimeline.match(line.startMs/1000,line.endMs/1000,e?.mode==='cue'):undefined;
   const discoveringText=desktopTraining&&this.showCaptions&&this.discovering&&!this.nativeCaptions&&e?.mode!=='cue'
    ?this.playbackTimeline.at(video.currentTime):'';
-  const practiceText=missingPractice?this.playbackTimeline.at(video.currentTime):'';
+  const practiceText=e?.mode!=='cue'&&missingPractice&&line&&video.currentTime>=line.startMs/1000&&video.currentTime<line.endMs/1000?this.playbackTimeline.at(video.currentTime):'';
   const caption=preview?.text||line?.text||cached||practiceText||discoveringText||(ordinary&&this.showCaptions&&!this.nativeCaptions?this.playbackTimeline.text(video.currentTime,performance.now()/1000):'');
   const hint=listen&&!caption&&!this.playbackReader?.hasLines
    ? video.paused?'播放后自动识别字幕':this.lastCaptionStatus??'正在准备自动字幕…'
    : '';
   const code=this.currentTranslationLanguage();
-  const transientText=preview?.text||(ordinary&&!line?.chineseText?caption:'');
+  const transientCaption=(ordinary||Boolean(line&&!line.text))&&!line?.chineseText;
+  const transientText=preview?.text||(transientCaption?caption:'');
   const key=this.chineseWanted&&this.chinese.enabled&&transientText?JSON.stringify([this.translationGeneration,code,transientText]):'';
   if(this.previewKey!==key){
    this.previewKey=key;this.previewChinese='';
@@ -110,7 +113,7 @@ export class Workspace {
     if(!this.disposed&&this.previewKey===key)this.previewChinese=value??'';
    }).catch(()=>{}).finally(()=>{if(this.previewTask===key)this.previewTask=undefined;});}
   }
-  this.subtitles.setText(caption,this.chineseWanted?(preview||ordinary&&!line?.chineseText?this.previewChinese:line?.chineseText??''):'',hint);
+  this.subtitles.setText(caption,this.chineseWanted?(preview||transientCaption?this.previewChinese:line?.chineseText??''):'',hint);
   if(this.chinese.enabled && code && this.chinese.activeLanguage!==code){this.chinese.disable();this.checkedChineseLanguage=undefined;this.translationGeneration++;}
   if(this.chineseWanted && code && code!=='zh' && !this.translationBusy && !this.chinese.enabled && this.checkedChineseLanguage!==code){
    this.checkedChineseLanguage=code;
@@ -125,7 +128,7 @@ export class Workspace {
   }
   const heard=e&&s&&!this.discovering&&['listen','shadow'].includes(e.mode)&&e.state==='PLAYING'&&
    !video.paused&&!video.seeking&&video.readyState>=3&&this.adapter.position>s.startMs&&this.adapter.position<=s.endMs+150;
-  this.sessionTranslations().update(visible?s:e?.answerCaption,heard?s:undefined,Boolean(this.previewTask));
+  this.sessionTranslations().update(line,heard?s:undefined,Boolean(this.previewTask));
  }
  private sessionTranslations(){
   return this.translations??=new SessionTranslations(()=>{
@@ -224,7 +227,7 @@ export class Workspace {
   const byId=new Map(e?.clip.segments.map(s=>[s.id,s]));
   const ordinaryLines=this.adapter.cues.length?this.adapter.cues:this.playbackTimeline.ordered.map(l=>({startMs:l.start*1000,endMs:l.end*1000,text:l.text,chineseText:undefined}));
   const rows=e?.mode==='cue'||e?.mode==='done'
-   ? e.clip.questions.map((q,i)=>{const line=byId.get(q.targetId)!;return {...line,text:line.text||this.playbackTimeline.match(line.startMs/1000,line.endMs/1000),visible:!!q.rating||i===e.questionIndex&&q.revealed,rating:q.rating};})
+   ? e.clip.questions.map((q,i)=>{const line=byId.get(q.targetId)!;return {...line,text:line.text||this.playbackTimeline.match(line.startMs/1000,line.endMs/1000,e?.mode==='cue'),visible:!!q.rating||i===e.questionIndex&&q.revealed,rating:q.rating};})
    : (e?.clip.segments??ordinaryLines).map(s=>({...s,text:s.text||this.playbackTimeline.match(s.startMs/1000,s.endMs/1000),visible:true,rating:undefined}));
   return {captionStatus:this.playbackReader?.status,hasCaptionText:this.hasCaptionText,discovering:this.discovering,mode,index:e?.mode==='cue'?e.questionIndex:e?.current??-1,rows:rows.map(row=>({...row,chineseText:this.chineseWanted?row.chineseText:undefined})),active:!!e,busy:this.discovering||this.actionBusy||!!e?.saving};
  }

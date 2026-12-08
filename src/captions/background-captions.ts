@@ -50,7 +50,7 @@ export class BackgroundCaptions {
    const pcm=new Float32Array(Math.max(16000,task.pcm.length+prefix));pcm.set(task.pcm,prefix);
    const bytes=encodePcmWav(pcm);let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
    controller.signal.throwIfAborted();
-   id=(await this.transport('submit',{audio:btoa(binary),durationMs:Math.round(pcm.length/16),...(task.language?{language:task.language}:{})})).id;
+   id=(await this.transport('submit',{audio:btoa(binary),durationMs:Math.round(pcm.length/16),priority:task.review?'review':'caption',...(task.language?{language:task.language}:{})})).id;
    while(!controller.signal.aborted){
     const status=await this.transport('status',{id,waitMs:60});
     if(status.state==='error')break;

@@ -207,6 +207,7 @@ export class Engine extends EventTarget {
  async preview(start:number,end:number){if(this.pending)return;this.pause();await this.playRange(start,end,'preview');}
  get saving(){return Boolean(this.pending);}
  get answerCaption(){return this.mode==='cue'&&this.purpose==='answer'?this.clip.segments.find(s=>s.id===this.question?.targetId):undefined;}
+ get promptCaption(){return this.mode==='cue'&&this.purpose==='prompt'?this.clip.segments.find(s=>s.id===this.question?.cueId):undefined;}
  get caption(){if(!this.clip.settings.showJapanese)return '';if(this.mode==='cue'&&this.purpose!=='answer')return '';const cue=(this.adapter.cues.length?this.adapter.cues:this.clip.segments).find(c=>c.startMs<=this.adapter.position&&c.endMs>this.adapter.position);return cue?cue.text??'':'';}
  dispose(release=true){this.disposed=true;this.token++;this.adapter.cancelSeek?.();cancelAnimationFrame(this.frame);clearInterval(this.renewal);this.stopMedia();this.adapter.setCueHidden?.(false);this.cleanup.forEach(fn=>fn());if(release)void this.client.release();}
 }

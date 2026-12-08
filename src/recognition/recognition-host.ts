@@ -1,6 +1,6 @@
 import type {ModelProgress} from './recognition-model';
 import {RECOGNITION_MODEL} from './recognition-model';
-type Job={owner:string;id:string;state:'running'|'done'|'error';result?:unknown;error?:string;audio?:ArrayBuffer;durationMs:number;language:string;cancelled?:boolean;at:number;wakeStatus?:()=>void};
+type Job={owner:string;id:string;state:'running'|'done'|'error';result?:unknown;error?:string;audio?:ArrayBuffer;durationMs:number;language:string;caption:boolean;cancelled?:boolean;at:number;wakeStatus?:()=>void};
 /** Lives in an extension-owned offscreen document, not the suspendable service worker. */
 export class RecognitionHost {
  constructor(private makeWorker:()=>Worker=()=>new Worker(chrome.runtime.getURL('recognition-worker.js'),{type:'module'})){}
@@ -24,7 +24,8 @@ export class RecognitionHost {
  private idle(){clearTimeout(this.idleTimer);if(this.state==='ready'&&!this.active&&!this.queue.length)this.idleTimer=setTimeout(()=>{this.worker?.terminate();this.worker=undefined;this.cancelFlag=undefined;this.state='idle';},180000);}
  private pump(){
   if(this.active||this.state!=='ready'||!this.worker||!this.cancelFlag)return;
-  const job=this.queue.shift();if(!job)return;this.active=job;Atomics.store(this.cancelFlag,0,0);const audio=job.audio!;job.audio=undefined;
+  const review=this.queue.findIndex(job=>!job.caption);
+  const job=this.queue.splice(review<0?0:review,1)[0];if(!job)return;this.active=job;Atomics.store(this.cancelFlag,0,0);const audio=job.audio!;job.audio=undefined;
   this.worker.postMessage({type:'run',id:job.id,audio,durationMs:job.durationMs,language:job.language},[audio]);
  }
  request(action:string,payload:any,owner:string){
@@ -39,10 +40,13 @@ export class RecognitionHost {
   if(action==='health')return this.health();
   if(action==='submit'){
    if(this.state!=='ready')throw new Error('识别模型尚未就绪，请先完成模型准备。');
-   if(this.queue.length||this.active&&!this.active.cancelled)throw new Error('另一个视频正在识别，请先暂停后重试。');
-   if(typeof payload.audio!=='string'||payload.audio.length>3_000_000||!Number.isInteger(payload.durationMs)||payload.durationMs<1000||payload.durationMs>60000||payload.language!==undefined&&!/^[a-z]{2,20}$/.test(payload.language))throw new Error('音频请求无效。');
+   // One document can have a sentence review and a caption fill in flight.
+   // Serialize them without losing either; other documents still cannot take over.
+   if(this.queue.some(job=>job.owner!==owner)||this.active&&!this.active.cancelled&&this.active.owner!==owner)throw new Error('另一个视频正在识别，请先暂停后重试。');
+   if(this.queue.length>=4)throw new Error('当前视频识别任务较多，请稍后重试。');
+   if(typeof payload.audio!=='string'||payload.audio.length>3_000_000||!Number.isInteger(payload.durationMs)||payload.durationMs<1000||payload.durationMs>60000||payload.language!==undefined&&!/^[a-z]{2,20}$/.test(payload.language)||payload.priority!==undefined&&!['caption','review'].includes(payload.priority))throw new Error('音频请求无效。');
    const bytes=Uint8Array.from(atob(payload.audio),c=>c.charCodeAt(0));const id=crypto.randomUUID();
-   const job:Job={id,owner,state:'running',audio:bytes.buffer,durationMs:payload.durationMs,language:payload.language??'auto',at:Date.now()};this.jobs.set(id,job);this.queue.push(job);clearTimeout(this.idleTimer);this.pump();return {id};
+   const job:Job={id,owner,state:'running',audio:bytes.buffer,durationMs:payload.durationMs,language:payload.language??'auto',caption:payload.priority==='caption',at:Date.now()};this.jobs.set(id,job);this.queue.push(job);clearTimeout(this.idleTimer);this.pump();return {id};
   }
   const job=this.jobs.get(payload.id);if(!job||job.owner!==owner)throw new Error('识别任务已结束，请重新开始。');
   if(action==='status')return {state:job.state,result:job.result,error:job.error};

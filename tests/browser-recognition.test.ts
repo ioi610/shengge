@@ -115,3 +115,36 @@ test('status wait wakes on completion, failure and cancellation and isolates the
   assert.equal((await failed as any).state,'error');
  }finally{host.dispose();}
 });
+
+test('same-video caption fills queue behind a review without losing either result; other videos remain isolated',()=>{
+ const worker=new FakeWorker(),host=new RecognitionHost(()=>worker as unknown as Worker);
+ try{
+  host.request('prepare',{},'11:video');worker.emit({type:'memory',buffer:new SharedArrayBuffer(4),pointer:0});worker.emit({type:'ready'});
+  const p={audio:btoa('pcm'),durationMs:2000};
+  const first=host.request('submit',{...p,priority:'caption'},'11:video') as {id:string};
+  const caption=host.request('submit',{...p,priority:'caption'},'11:video') as {id:string};
+  const review=host.request('submit',p,'11:video') as {id:string};
+  assert.throws(()=>host.request('submit',p,'12:video'),/另一个视频/);
+  worker.emit({type:'result',...first,result:{text:'first'}});
+  assert.equal(worker.messages.at(-1).id,review.id,'sentence review starts before queued optional captions');
+  worker.emit({type:'result',...review,result:{text:'review'}});
+  assert.equal(worker.messages.at(-1).id,caption.id);
+  worker.emit({type:'result',...caption,result:{text:'caption'}});
+  assert.equal((host.request('status',first,'11:video') as any).result.text,'first');
+  assert.equal((host.request('status',caption,'11:video') as any).result.text,'caption');
+ }finally{host.dispose();}
+});
+
+test('same-video queue is bounded and refresh cancels every abandoned caption',()=>{
+ const worker=new FakeWorker(),host=new RecognitionHost(()=>worker as unknown as Worker);
+ try{
+  host.request('prepare',{},'11:old');worker.emit({type:'memory',buffer:new SharedArrayBuffer(4),pointer:0});worker.emit({type:'ready'});
+  const p={audio:btoa('pcm'),durationMs:2000,priority:'caption'};
+  const jobs=Array.from({length:5},()=>host.request('submit',p,'11:old') as {id:string});
+  assert.throws(()=>host.request('submit',p,'11:old'),/任务较多/);
+  host.request('prepare',{},'11:new');
+  for(const job of jobs)assert.throws(()=>host.request('status',job,'11:old'));
+  const next=host.request('submit',p,'11:new') as {id:string};
+  worker.emit({type:'result',...jobs[0]});assert.equal(worker.messages.at(-1).id,next.id);
+ }finally{host.dispose();}
+});

@@ -37,7 +37,7 @@ export class VideoAdapter {
   if(this.cueMask||activeAdapters.get(this.video)!==this)return;
   const element=playerSurface(this.video);
   const style=document.createElement('style');const key='sg-'+Math.random().toString(36).slice(2);
-  const selector=element===this.video?`[data-shengge-cue-mask="${key}"]`:`[data-shengge-cue-mask="${key}"] > :not(#shengge-panel)`;
+  const selector=element===this.video?`[data-shengge-cue-mask="${key}"]`:`[data-shengge-cue-mask="${key}"] > :not(#shengge-panel):not([data-shengge-subtitles])`;
   style.textContent=desktopTraining
    ? `[data-shengge-cue-mask="${key}"] .ytp-caption-window-container,[data-shengge-cue-mask="${key}"] .bpx-player-subtitle-wrap{visibility:hidden!important}video::cue{color:transparent;background:transparent}`
    : `${selector},${selector} *{visibility:hidden!important;pointer-events:none!important}`;

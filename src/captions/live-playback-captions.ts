@@ -24,6 +24,8 @@ export class LivePlaybackCaptions {
  private rate=1;
  private decoding=false;
  private epoch=0;
+ private capturing=true;
+ private quietFrames=0;
  status='正在准备自动字幕…';
  constructor(private video:HTMLVideoElement,private selectedLanguage:()=>string|undefined,private timeline=new PlaybackSubtitleTimeline()){
   const signal=this.abort.signal;
@@ -47,12 +49,15 @@ export class LivePlaybackCaptions {
   const source=context.createMediaStreamSource(stream);
   const node=this.node=new AudioWorkletNode(context,'vad-helper-worklet',{channelCount:1,channelCountMode:'explicit',processorOptions:{frameSamples:1600}});
   node.port.onmessage=event=>{
-   if(event.data.message!=='AUDIO_FRAME'||video.paused||video.seeking||video.readyState<3)return;
+   if(event.data.message!=='AUDIO_FRAME'||!this.capturing||video.paused||video.seeking||video.readyState<3)return;
    this.lastEnd=video.currentTime;this.rate=video.playbackRate;
-   this.frames.push(new Float32Array(event.data.data));
-   // Longer contiguous jobs allow a busy decoder to catch up without
-   // replacing the earlier audio. Each frame is 100 ms at 16 kHz.
-   if(this.frames.length>=(this.pending.length?160:40))this.collect(false);
+   const frame=new Float32Array(event.data.data);this.frames.push(frame);
+   const rms=Math.sqrt(frame.reduce((sum,sample)=>sum+sample*sample,0)/frame.length);
+   this.quietFrames=rms<.006?this.quietFrames+1:0;
+   // Quiet audio only advances submission; it never discards samples or
+   // defines a practice boundary. Keep context and a four-second upper bound,
+   // including while the model is starting or another caption is pending.
+   if(this.frames.length>=40||this.frames.length>=16&&this.frames.length-this.overlap>=6&&this.quietFrames>=3)this.collect(false);
   };
   source.connect(node);node.connect(context.destination);
   await prepareRecognition(extensionAsr,signal,info=>{this.status=info;});signal.throwIfAborted();
@@ -66,7 +71,7 @@ export class LivePlaybackCaptions {
     this.pending.push({pcm,start:this.lastEnd-pcm.length/16000*this.rate,rate:this.rate,epoch:this.epoch});
    }
   }
-  this.frames=flush?[]:this.frames.slice(-10);this.overlap=this.frames.length;
+  this.frames=flush?[]:this.frames.slice(-10);this.overlap=this.frames.length;this.quietFrames=0;
   void this.decode();
  }
  private async decode(){
@@ -79,7 +84,8 @@ export class LivePlaybackCaptions {
    const duration=pcm.length/16;
    for(const row of [...result.segments].sort((a,b)=>a.startMs-b.startMs)){
     const minimum=row.timing==='aligned'&&row.words?.length ? .45 : .6;
-    if(!isDialogueText(row.text)||(row.confidence??0)<minimum)continue;
+    if(!isDialogueText(row.text)||(row.confidence??0)<minimum||!Number.isFinite(row.startMs)||!Number.isFinite(row.endMs))continue;
+    if(row.words?.some((word,i)=>!Number.isFinite(word.startMs)||!Number.isFinite(word.endMs)||word.startMs<0||word.endMs<=word.startMs||word.endMs>duration||i>0&&word.startMs<row.words![i-1].startMs))continue;
     const from=Math.max(0,row.startMs),to=Math.min(duration,row.endMs);
     if(!(to>from))continue;
     const line={text:row.text.trim(),start:Math.max(0,start+from/1000*rate),end:start+to/1000*rate};
@@ -89,6 +95,9 @@ export class LivePlaybackCaptions {
   }}finally{this.decoding=false;}
  }
  get detectedLanguage(){return this.language.language;}
+ // Stop new capture when a known subtitle covers this interval, but let audio
+ // already heard finish decoding. Disposal would silently cancel the tail.
+ setCapturing(value:boolean){if(this.capturing===value)return;this.capturing=value;if(!value)this.collect(true);}
  get hasLines(){return this.timeline.hasLines;}
  text(){return this.timeline.text(this.video.currentTime,performance.now()/1000);}
  private reset(){

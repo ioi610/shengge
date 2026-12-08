@@ -9,9 +9,10 @@ export class PlaybackSubtitleTimeline {
 
  revision=0;
  get ordered(){return [...this.lines].sort((a,b)=>a.start-b.start);}
- match(start:number,end:number){
+ match(start:number,end:number,contained=false){
   let best:Line|undefined,score=.55;
   for(const line of this.lines){
+   if(contained&&(line.start<start||line.end>end))continue;
    const overlap=Math.min(end,line.end)-Math.max(start,line.start);
    const ratio=overlap/Math.max(end-start,line.end-line.start);
    if(ratio>score){best=line;score=ratio;}
