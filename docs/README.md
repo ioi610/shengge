@@ -14,5 +14,6 @@
 | 查找旧文件位置 | [目录迁移决策](architecture/adr-001-module-layout.md) · [完整路径映射](architecture/path-migration.json) |
 | 查看参考依据与未完成事项 | [公开项目参考](architecture/references.md) · [维护缺口](maintenance/gaps.md) |
 | 查看本次整理的实际验证 | [2026-12-08 目录整理](evidence/2026-12-08-structure.md) |
+| 查看整理后的功能实测和修复 | [2026-12-08 功能回归](evidence/2026-12-08-functional-regression.md) |
 
 文档约定：产品行为放 `product/`，当前架构与决策放 `architecture/`，开发操作放 `development/`，使用故障与发行操作放 `operations/`，有环境和结果的检查放 `evidence/`，待完成事项放 `maintenance/`。模块 README 与代码放在一起。历史验证不替代当前平台验收；生成文件和临时日志不作为规范。

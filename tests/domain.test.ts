@@ -27,3 +27,14 @@ test('localized Bilibili redirects preserve the video and part',()=>{
  const regular=resolveSource('https://www.bilibili.com/video/BV11N4y127o7/?p=2');
  assert.deepEqual(resolveSource('https://www.bilibili.com/zh-Hans/video/BV11N4y127o7/?p=2'),regular);
 });
+
+test('starting subtitle practice mid-sentence accepts fractional media timestamps',()=>{
+ const cues=[seg('first',2000,6500),seg('second',8500,13000)];
+ const clipped=splitCues(cues,2427.522,12999.75);
+ assert.deepEqual(clipped.map(s=>[s.startMs,s.endMs]),[[2428,6500],[8500,12999]]);
+ const saved=createClip({videoKey:'demo:cafe',url:'demo:cafe',title:'mid-sentence playback',durationMs:12999.75,segments:clipped});
+ assert.equal(saved.segments.length,2);assert.deepEqual(cues.map(s=>[s.startMs,s.endMs]),[[2000,6500],[8500,13000]]);
+});
+test('subtitle clipping drops sub-millisecond intersections that cannot be persisted',()=>{
+ assert.deepEqual(splitCues([seg('tail',2000,6500)],6499.9,6500),[]);
+});
