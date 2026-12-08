@@ -1,3 +1,4 @@
+import {dismissBilibiliLoginPrompts} from './bilibili-login';
 import {desktopPlayer} from '../src/playback/player-view';
 import {resolveSource} from '../src/core/domain';
 
@@ -8,6 +9,7 @@ async function mountWhenReady(){
   const observer=new MutationObserver(()=>{if(document.documentElement){observer.disconnect();resolve();}});observer.observe(document,{childList:true});
  });
  desktopPlayer();
+ dismissBilibiliLoginPrompts();
  await new Promise<void>(resolve=>{
   const timer=window.setInterval(()=>{
    const ready=Array.from(document.querySelectorAll('video')).some(v=>

@@ -6,6 +6,7 @@
 | --- | --- |
 | `home.ts`、`home.html`、`desktop.css` | 桌面首页和视频入口 |
 | `training-background.ts`、`training-ready.ts` | 桌面导航、权限、媒体准备和共享扩展入口装配 |
+| `bilibili-login.ts` | 关闭桌面播放器里的 B 站自动登录提示；主动登录、原站模式保留 |
 | `training-demo.*` | 仅 QA 构建使用的示例与共享练习界面（正式包不携带示例视频） |
 | `main.m`、`training-launch.html` | macOS 启动器与浏览器运行时启动 |
 | `build.mjs`、`build-training.mjs`、`version.mjs` | Mac app 装配、模型与运行时校验、桌面版本 |
