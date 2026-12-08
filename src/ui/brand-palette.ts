@@ -5,6 +5,7 @@ export const brandPalette={
  '--brand-bg':'#0d121d','--brand-panel':'#171f2e','--brand-button':'#253044','--brand-hover':'#33415a',
  '--brand-primary':'linear-gradient(120deg,#98f0c6,#68d8d3)',
  '--brand-primary-hover':'linear-gradient(120deg,#b0f7d8,#8ce5e0)',
+ '--brand-progress':'linear-gradient(90deg,#98f0c6 0%,#ff96a5 50%,#c6a1ff 100%)',
  '--brand-selected':'linear-gradient(120deg,#c6a1ff,#acafff)',
  '--brand-coral-fill':'linear-gradient(120deg,#ffc277,#ff96a5)',
  '--brand-soft':'#98f0c618','--brand-soft-hover':'#98f0c62c',

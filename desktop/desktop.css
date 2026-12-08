@@ -12,3 +12,8 @@ form,.card{background:rgba(22,28,40,.7);border:1px solid rgba(220,235,255,.14);b
 form:focus-within{border-color:#98f0c680;box-shadow:0 0 0 3px var(--brand-soft)}
 form input:focus-visible{outline:none}
 li.current{background:var(--brand-violet-soft)}li.current b{color:var(--brand-violet)}
+
+progress{appearance:none;border:0;border-radius:8px;overflow:hidden;background:#ffffff12}
+progress::-webkit-progress-bar{background:#ffffff12}
+progress::-webkit-progress-value{background:var(--brand-progress)}
+progress::-moz-progress-bar{background:var(--brand-progress)}
