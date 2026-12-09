@@ -13,6 +13,7 @@ let page;
 try{
  page=await app.firstWindow();page.setDefaultTimeout(30000);
  page.on('pageerror',e=>report.errors.push(String(e)));
+ await page.getByRole('button',{name:'新建合集'}).waitFor();
  const bytes=await readFile('tests/fixtures/media/cafe.mp4');
  await app.evaluate(({net},data)=>{
   const original=net.fetch.bind(net);
@@ -58,6 +59,8 @@ try{
  await page.screenshot({path:path.join(output,'cue-revealed.png')});
  await page.getByRole('button',{name:'卡住了',exact:true}).click();report.checks.cueRating=true;
  if(process.env.SG_QA_ASR!=='0'){
+  report.gpu=await page.evaluate(async()=>{const a=await navigator.gpu?.requestAdapter();return a?{available:true,vendor:a.info.vendor,architecture:a.info.architecture,description:a.info.description}:{available:false}});
+  assert.ok(report.gpu.available,'Automatic recognition requires a WebGPU adapter; this runner has none');
   await page.goto('https://www.youtube.com/watch?v=SGspeech001');await page.locator('[data-mode=shadow]:enabled').waitFor();
   await page.locator('[aria-label="原声语言"]').selectOption('ja');
   await page.locator('[data-mode=shadow]').click();

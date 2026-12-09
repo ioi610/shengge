@@ -16,11 +16,11 @@ public class PlaybackFlowTest {
  private final String url="https://www.youtube.com/watch?v=SGnative001";
  private WebView web(MainActivity a,String name){try{var f=MainActivity.class.getDeclaredField(name);f.setAccessible(true);return (WebView)f.get(a);}catch(Exception e){throw new RuntimeException(e);}}
  private String js(ActivityScenario<MainActivity> s,String name,String expression)throws Exception{var done=new CountDownLatch(1);var out=new AtomicReference<String>();s.onActivity(a->web(a,name).evaluateJavascript(expression,v->{out.set(v);done.countDown();}));assertTrue(done.await(10,TimeUnit.SECONDS));return out.get();}
- private void waitFor(ActivityScenario<MainActivity>s,String web,String expression,long timeout)throws Exception{long end=System.currentTimeMillis()+timeout;while(System.currentTimeMillis()<end){if("true".equals(js(s,web,expression)))return;Thread.sleep(100);}fail(web+" timed out: "+expression+" UI="+js(s,"ui","document.body.innerText"));}
+ private void waitFor(ActivityScenario<MainActivity>s,String web,String expression,long timeout)throws Exception{long end=System.currentTimeMillis()+timeout;while(System.currentTimeMillis()<end){if("true".equals(js(s,web,expression)))return;Thread.sleep(100);}System.out.println("VIDEO_DIAGNOSTICS "+js(s,"video","JSON.stringify({url:location.href,secure:isSecureContext,uuid:typeof crypto.randomUUID,tracks:[...document.querySelector('video').textTracks].map(t=>({mode:t.mode,cues:t.cues?.length})),time:document.querySelector('video').currentTime,duration:document.querySelector('video').duration,error:window.qaError})"));fail(web+" timed out: "+expression+" UI="+js(s,"ui","document.body.innerText"));}
  private void click(ActivityScenario<MainActivity>s,String id)throws Exception{js(s,"ui","document.getElementById('"+id+"').click()");}
  private void prepare(ActivityScenario<MainActivity>s,boolean captions)throws Exception{
   byte[] movie;try(var in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("cafe.mp4")){movie=in.readAllBytes();}
-  String html="<!doctype html><meta charset=utf-8><meta name=viewport content=width=device-width><title>Japanese playback QA</title><video playsinline controls preload=auto src='https://www.youtube.com/qa.mp4' style='width:100%'></video><script>const v=document.querySelector('video');"+(captions?"const t=v.addTextTrack('subtitles','日本語','ja');t.mode='hidden';for(const [a,b,s] of [[2,6.5,'今日は、何にしますか。'],[8.5,13,'温かいコーヒーをください。'],[15,19.5,'砂糖とミルクは、いりますか。']])t.addCue(new VTTCue(a,b,s));":"")+"</script>";
+  String html="<!doctype html><meta charset=utf-8><meta name=viewport content=width=device-width><title>Japanese playback QA</title><video playsinline controls preload=auto src='https://www.youtube.com/qa.mp4' style='width:100%'></video><script>window.onerror=(m)=>window.qaError=String(m);const v=document.querySelector('video');"+(captions?"const t=v.addTextTrack('subtitles','日本語','ja');t.mode='hidden';for(const [a,b,s] of [[2,6.5,'今日は、何にしますか。'],[8.5,13,'温かいコーヒーをください。'],[15,19.5,'砂糖とミルクは、いりますか。']])t.addCue(new VTTCue(a,b,s));":"")+"</script>";
   s.onActivity(a->{a.getPreferences(0).edit().clear().commit();WebView v=web(a,"video");v.setWebViewClient(new WebViewClient(){public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest r){String u=r.getUrl().getPath();if(u.equals("/qa.mp4"))return new WebResourceResponse("video/mp4",null,new ByteArrayInputStream(movie));if(u.equals("/watch"))return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8)));return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}public void onPageFinished(WebView view,String u){try{var f=MainActivity.class.getDeclaredField("mediaScript");f.setAccessible(true);view.evaluateJavascript((String)f.get(a),null);}catch(Exception e){throw new RuntimeException(e);}}});});
   waitFor(s,"ui","!!document.getElementById('open')?.onsubmit",20000);
   js(s,"ui","document.getElementById('link').value='"+(captions?url:"https://www.youtube.com/watch?v=SGspeech001")+"';document.getElementById('open').requestSubmit()");
@@ -57,7 +57,12 @@ public class PlaybackFlowTest {
    assertEquals("true",js(s,"video","!document.querySelector('video').muted&&document.querySelector('video').volume>0&&document.querySelector('video').videoWidth>0"));
    waitFor(s,"ui","document.querySelectorAll('#lines button').length>=2",300000);
    String lines=js(s,"ui","document.getElementById('lines').textContent");System.out.println("CAPTURED_VIDEO_CAPTIONS "+lines);assertTrue("Actual app audio becomes Japanese",lines.contains("コーヒー"));
-   click(s,"play");
+   click(s,"shadow");waitFor(s,"ui","document.getElementById('status').textContent==='轮到你跟读'",20000);
+   click(s,"cue");waitFor(s,"ui","document.getElementById('status').textContent==='接下一句'",20000);
+   assertEquals("true",js(s,"ui","!document.getElementById('lines').textContent.includes('コーヒー')"));
+   click(s,"play");waitFor(s,"ui","!document.getElementById('rating').hidden",20000);
+   waitFor(s,"ui","document.getElementById('lines').textContent.includes('コーヒー')",3000);
+   System.out.println("CAPTURED_AUDIO_SHADOW_CUE_PASS");
   }
  }
 }

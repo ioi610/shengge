@@ -6,6 +6,8 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
 @MainActor final class Player:NSObject,ObservableObject,WKScriptMessageHandler,WKNavigationDelegate,WKUIDelegate {
  #if DEBUG
  @Published var qaAudit=""
+ private var qaLast=""
+ private func qaLog(_ value:String){if qaFixture != nil && value != qaLast {qaLast=value;print("SHENGGE_MEDIA_QA",value)}}
  var qaFixture:URL? {ProcessInfo.processInfo.environment["SHENGGE_QA_VIDEO"]=="1" ? Bundle.main.url(forResource:"demo",withExtension:"html",subdirectory:"PlayerAssets"):nil}
  #endif
  @Published var hasVideo=false
@@ -62,7 +64,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
   #endif
   let raw=try await web.callAsyncJavaScript("return await globalThis.shenggeMedia(command)",arguments:["command":command],in:nil,contentWorld:.defaultClient)
   #if DEBUG
-  if qaFixture != nil,let diagnostics=try? await web.evaluateJavaScript("JSON.stringify({time:document.querySelector('video').currentTime,paused:document.querySelector('video').paused,width:document.querySelector('video').videoWidth,audioPeak:window.qaAudioPeak||0})") {qaAudit=diagnostics as? String ?? ""}
+  if qaFixture != nil,let diagnostics=try? await web.evaluateJavaScript("JSON.stringify({time:document.querySelector('video').currentTime,paused:document.querySelector('video').paused,width:document.querySelector('video').videoWidth,audioPeak:window.qaAudioPeak||0,events:window.qaEvents||[]})") {qaAudit=diagnostics as? String ?? "";qaLog(qaAudit)}
   #endif
   guard g==generation else{throw CancellationError()}
   if let state=raw as? [String:Any]{position=state["position"] as? Double ?? position;siteLanguage=state["language"] as? String ?? siteLanguage}
@@ -99,7 +101,11 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
     guard #available(iOS 18.0,*) else{throw Failure("本机中文翻译需要 iOS 18 或更新版本")}
     guard translationID==nil else{throw Failure("上一句译文正在生成")};translationText=d["text"] as? String ?? "";guard translationText.count<=4000 else{throw Failure("翻译内容过长")};let lang=d["language"] as? String;translationSource=lang=="auto" ? nil:lang;translationID=id
    default:throw Failure("无效操作")
-  }}catch{if op=="recognition-start"{stopSpeech()};reply(id,nil,error.localizedDescription)}}
+  }}catch{
+  #if DEBUG
+  qaLog("ERROR " + op + " " + error.localizedDescription)
+  #endif
+  if op=="recognition-start"{stopSpeech()};reply(id,nil,error.localizedDescription)}}
  }
  func translationFinished(_ id:Int,text:String?,error:String?){if translationID==id{translationID=nil};reply(id,text,error)}
 }

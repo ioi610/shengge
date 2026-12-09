@@ -1,5 +1,10 @@
 import XCTest
 final class PracticeUITests:XCTestCase {
+ override func setUp(){super.setUp();continueAfterFailure=false}
+ override func tearDown(){
+  if testRun?.hasSucceeded == false {let app=XCUIApplication();print("FAILED_APP_UI",app.debugDescription);let shot=XCTAttachment(screenshot:app.screenshot());shot.lifetime = .keepAlways;add(shot)}
+  super.tearDown()
+ }
  func testHomeAndCollection(){
   let app=XCUIApplication();app.launch();let web=app.webViews.firstMatch
   let create=web.buttons["＋ 新建合集"];XCTAssertTrue(create.waitForExistence(timeout:20));create.tap()
@@ -25,7 +30,7 @@ final class PracticeUITests:XCTestCase {
   app.webViews.buttons["接话"].tap();XCTAssertTrue(app.webViews.staticTexts["接下一句"].waitForExistence(timeout:15))
   XCTAssertFalse(caption.label.contains("コーヒー"));XCTAssertFalse(app.webViews.buttons.matching(NSPredicate(format:"label CONTAINS %@","コーヒー")).firstMatch.exists)
   app.webViews.buttons["播放或暂停"].tap();XCTAssertTrue(app.webViews.buttons["卡住了"].waitForExistence(timeout:15))
-  XCTAssertTrue(caption.label.contains("コーヒー"));app.webViews.buttons["卡住了"].tap()
+  expectation(for:NSPredicate(format:"label CONTAINS %@","コーヒー"),evaluatedWith:caption);waitForExpectations(timeout:3);app.webViews.buttons["卡住了"].tap()
   let shot=XCTAttachment(screenshot:app.screenshot());shot.lifetime = .keepAlways;add(shot)
  }
 }

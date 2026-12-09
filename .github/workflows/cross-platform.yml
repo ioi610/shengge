@@ -57,6 +57,15 @@ jobs:
           pactl load-module module-null-sink sink_name=shengge_qa
           pactl set-default-sink shengge_qa
           xvfb-run -a node tests/platform/desktop-playback.mjs /opt/shengge/Shengge
+      - name: Exercise real Bilibili website on Windows
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 10
+        run: node tests/platform/desktop-site.mjs "$env:RUNNER_TEMP/Installed Shengge/Shengge.exe"
+      - name: Exercise real Bilibili website on Linux
+        if: always() && runner.os == 'Linux'
+        timeout-minutes: 10
+        run: xvfb-run -a node tests/platform/desktop-site.mjs /opt/shengge/Shengge
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,6 +75,7 @@ jobs:
             release/*.deb
             .qa/native/
             .qa/platform-playback/
+            .qa/platform-site/
   ios:
     needs: shared
     runs-on: macos-15
@@ -80,7 +90,7 @@ jobs:
           xcodebuild -quiet -project ios/Shengge.xcodeproj -scheme Shengge -configuration Release -destination 'generic/platform=iOS' -archivePath build/Shengge.xcarchive CODE_SIGNING_ALLOWED=NO archive
           SHENGGE_QA=1 npm run build:ios
           xcodebuild -quiet -project ios/Shengge.xcodeproj -scheme Shengge -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim build
-      - name: Verify persistence on iPhone simulator
+      - name: Verify video audio captions practice and persistence on iPhone simulator
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["name"].startswith("iPhone")))')
           xcrun simctl boot "$device"
@@ -91,6 +101,7 @@ jobs:
         if: failure()
         run: |
           mkdir -p release/ios-diagnostics
+          xcrun xcresulttool export attachments --path build/Practice.xcresult --output-path release/ios-diagnostics/attachments || true
           xcrun simctl spawn booted log show --last 10m --style compact --predicate 'process == "Shengge"' > release/ios-diagnostics/app.log 2>&1 || true
           xcrun simctl io booted screenshot release/ios-diagnostics/simulator.png || true
           python3 - <<'PYTHON'
