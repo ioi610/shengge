@@ -4,6 +4,8 @@ capture() {
   result=$?
   mkdir -p app/build/reports/device
   adb pull /sdcard/Android/data/app.shengge.mobile/files/android-home.png app/build/reports/device/ >/dev/null 2>&1 || true
+  adb shell screencap -p /sdcard/shengge-qa.png >/dev/null 2>&1 || true
+  adb pull /sdcard/shengge-qa.png app/build/reports/device/ >/dev/null 2>&1 || true
   adb logcat -d -s AndroidRuntime Shengge-ASR > app/build/reports/device/logcat.txt || true
   exit "$result"
 }

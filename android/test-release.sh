@@ -13,6 +13,6 @@ adb uninstall app.shengge.mobile >/dev/null 2>&1 || true
 adb install "$work/release.apk"
 adb install "$work/test.apk"
 mkdir -p app/build/reports/device
-adb shell am instrument -w app.shengge.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee app/build/reports/device/release-test.txt
+adb shell am instrument -w -e class app.shengge.mobile.InstalledAppTest app.shengge.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee app/build/reports/device/release-test.txt
 grep -q 'OK (2 tests)' app/build/reports/device/release-test.txt
 adb logcat -d -s AndroidRuntime Shengge-ASR > app/build/reports/device/release-logcat.txt

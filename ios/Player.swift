@@ -4,6 +4,10 @@ import NaturalLanguage
 struct Line:Codable {var startMs:Double;var endMs:Double;var text:String?}
 struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var errorDescription:String?{value}}
 @MainActor final class Player:NSObject,ObservableObject,WKScriptMessageHandler,WKNavigationDelegate,WKUIDelegate {
+ #if DEBUG
+ @Published var qaAudit=""
+ var qaFixture:URL? {ProcessInfo.processInfo.environment["SHENGGE_QA_VIDEO"]=="1" ? Bundle.main.url(forResource:"demo",withExtension:"html",subdirectory:"PlayerAssets"):nil}
+ #endif
  @Published var hasVideo=false
  @Published var fullscreen=false
  @Published var caption=""
@@ -30,7 +34,11 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
   config.userContentController.addUserScript(WKUserScript(source:source,injectionTime:.atDocumentEnd,forMainFrameOnly:true,in:.defaultClient))
   let view=WKWebView(frame:.zero,configuration:config);view.navigationDelegate=self;view.uiDelegate=self;return view
  }
- private func allowed(_ url:URL)->Bool {url.scheme=="https" && ["youtube.com","www.youtube.com","m.youtube.com","bilibili.com","www.bilibili.com","m.bilibili.com","accounts.google.com","passport.bilibili.com"].contains(url.host ?? "")}
+ private func allowed(_ url:URL)->Bool {
+ #if DEBUG
+ if let fixture=qaFixture,url.isFileURL,url.deletingLastPathComponent()==fixture.deletingLastPathComponent(){return true}
+ #endif
+ return url.scheme=="https" && ["youtube.com","www.youtube.com","m.youtube.com","bilibili.com","www.bilibili.com","m.bilibili.com","accounts.google.com","passport.bilibili.com"].contains(url.host ?? "")}
  func webView(_ view:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void){
   guard let url=action.request.url else{decisionHandler(.cancel);return}
   if view===controlView {decisionHandler(url.isFileURL && url.deletingLastPathComponent()==root.deletingLastPathComponent() ? .allow:.cancel);return}
@@ -48,7 +56,14 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
  func stopSpeech(){recognizing=false;speech.stop()}
  private func media(_ args:[String:Any]) async throws -> Any {
   guard args["key"] as? String==key,let url=web.url,allowed(url) else{throw Failure("视频已切换")};let g=generation
-  let raw=try await web.callAsyncJavaScript("return await globalThis.shenggeMedia(command)",arguments:["command":args],in:nil,contentWorld:.defaultClient)
+  var command=args
+  #if DEBUG
+  if qaFixture != nil {command["key"]="demo:cafe"}
+  #endif
+  let raw=try await web.callAsyncJavaScript("return await globalThis.shenggeMedia(command)",arguments:["command":command],in:nil,contentWorld:.defaultClient)
+  #if DEBUG
+  if qaFixture != nil,let diagnostics=try? await web.evaluateJavaScript("JSON.stringify({time:document.querySelector('video').currentTime,paused:document.querySelector('video').paused,width:document.querySelector('video').videoWidth,audioPeak:window.qaAudioPeak||0})") {qaAudit=diagnostics as? String ?? ""}
+  #endif
   guard g==generation else{throw CancellationError()}
   if let state=raw as? [String:Any]{position=state["position"] as? Double ?? position;siteLanguage=state["language"] as? String ?? siteLanguage}
   return raw ?? NSNull()
@@ -62,7 +77,13 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
     else if let old=UserDefaults.standard.data(forKey:"shengge.videos.v1"),let records=try? JSONSerialization.jsonObject(with:old) as? [[String:Any]]{reply(id,["history":records.filter{!($0["videoKey"] as? String ?? "").hasPrefix("demo:")},"collections":[]])}
     else {reply(id,["history":[],"collections":[]])}
    case "save":let bytes=try JSONSerialization.data(withJSONObject:d);guard bytes.count<4_000_000 else{throw Failure("学习记录过大")};UserDefaults.standard.set(bytes,forKey:store);reply(id,true)
-   case "open":guard let text=d["url"] as? String,let url=URL(string:text),allowed(url),let videoKey=d["key"] as? String else{throw Failure("视频链接不受支持")};stopSpeech();generation+=1;key=videoKey;siteLanguage="";hasVideo=true;caption="";chinese="";web.load(URLRequest(url:url));reply(id,true)
+   case "open":guard let text=d["url"] as? String,let url=URL(string:text),allowed(url),let videoKey=d["key"] as? String else{throw Failure("视频链接不受支持")};stopSpeech();generation+=1;key=videoKey;siteLanguage="";hasVideo=true;caption="";chinese="";
+    #if DEBUG
+    if let fixture=qaFixture {web.loadFileURL(fixture,allowingReadAccessTo:fixture.deletingLastPathComponent())}else{web.load(URLRequest(url:url))}
+    #else
+    web.load(URLRequest(url:url))
+    #endif
+    reply(id,true)
    case "close":stopSpeech();generation+=1;hasVideo=false;fullscreen=false;key="";web.loadHTMLString("",baseURL:nil);reply(id,true)
    case "media":reply(id,try await media(d))
    case "fullscreen":fullscreen=d["enabled"] as? Bool ?? false;reply(id,true)
