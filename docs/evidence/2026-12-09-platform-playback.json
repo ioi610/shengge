@@ -1,0 +1,247 @@
+{
+  "windows": {
+    "platform": "win32",
+    "source": "installed app, controlled website and real Japanese video",
+    "checks": {
+      "decodedVideo": {
+        "width": 1280,
+        "height": 720,
+        "muted": false,
+        "volume": 0.05,
+        "time": 2.247752
+      },
+      "audible": true,
+      "shadowCaption": true,
+      "shadowGap": true,
+      "shadowAdvance": true,
+      "cueHidden": {
+        "time": 6.498449,
+        "paused": true,
+        "sidebar": "0102",
+        "caption": "今日は、何にしますか。",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "cueRevealed": true,
+      "cueRating": true
+    },
+    "errors": [],
+    "failure": "TimeoutError: page.waitForFunction: Timeout 240000ms exceeded."
+  },
+  "linux": {
+    "platform": "linux",
+    "source": "installed app, controlled website and real Japanese video",
+    "checks": {
+      "decodedVideo": {
+        "width": 1280,
+        "height": 720,
+        "muted": false,
+        "volume": 0.05,
+        "time": 2.241114
+      },
+      "audible": true,
+      "shadowCaption": true,
+      "shadowGap": true,
+      "shadowAdvance": true,
+      "cueHidden": {
+        "time": 6.499275,
+        "paused": true,
+        "sidebar": "0102",
+        "caption": "今日は、何にしますか。",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "cueRevealed": true,
+      "cueRating": true
+    },
+    "errors": [],
+    "failure": "TimeoutError: page.waitForFunction: Timeout 240000ms exceeded."
+  },
+  "mac-site": {
+    "platform": "darwin",
+    "url": "https://www.bilibili.com/video/BV1xo4y1c7Pq/",
+    "checks": {
+      "video": {
+        "time": 2.330165,
+        "width": 640,
+        "muted": false,
+        "volume": 0.08,
+        "paused": false
+      },
+      "audioOutput": true,
+      "captions": "01この交略サイト\n参考になる!02のことを\nブタって呼ぶの?",
+      "cue": {
+        "time": 44.137083,
+        "paused": true,
+        "hidden": true
+      },
+      "answer": "のことを\nブタって呼ぶの?",
+      "rated": true
+    },
+    "pageErrors": []
+  },
+  "windows-site": {
+    "platform": "win32",
+    "url": "https://www.bilibili.com/video/BV1xo4y1c7Pq/",
+    "checks": {},
+    "pageErrors": [],
+    "failure": "AssertionError [ERR_ASSERTION]: Real website video advances after locale navigation",
+    "blocker": "Bilibili HTTP 412 security control rejection"
+  },
+  "linux-site": {
+    "platform": "linux",
+    "url": "https://www.bilibili.com/video/BV1xo4y1c7Pq/",
+    "checks": {},
+    "pageErrors": [],
+    "failure": "AssertionError [ERR_ASSERTION]: Real website video advances after locale navigation",
+    "blocker": "Bilibili HTTP 412 security control rejection"
+  },
+  "sourceRun": "https://github.com/ioi610/shengge/actions/runs/48242117484",
+  "siteRun": "https://github.com/ioi610/shengge/actions/runs/48244214774",
+  "linux-software-gpu": {
+    "platform": "linux",
+    "source": "installed app, controlled website and real Japanese video",
+    "softwareGpu": true,
+    "checks": {
+      "decodedVideo": {
+        "width": 1280,
+        "height": 720,
+        "muted": false,
+        "volume": 0.05,
+        "time": 2.435625
+      },
+      "audible": true,
+      "shadowCaption": true,
+      "shadowGap": true,
+      "shadowAdvance": true,
+      "cueHidden": {
+        "time": 6.613631,
+        "paused": true,
+        "sidebar": "0102",
+        "caption": "今日は、何にしますか。",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "cueRevealed": true,
+      "cueRating": true
+    },
+    "errors": [],
+    "gpu": {
+      "available": true,
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "description": ""
+    },
+    "failure": "TimeoutError: page.waitForFunction: Timeout 900000ms exceeded.",
+    "observedUi": "播放超出句子边界，本遍未计数"
+  },
+  "android-debug": {
+    "source": "f7b7f17a0f508a3eefaf17f7baac7343bb13ffdf",
+    "environment": "Android 15 x86_64 emulator",
+    "run": "https://github.com/ioi610/shengge/actions/runs/48245960953/job/148104633492",
+    "tests": [
+      {
+        "name": "collectionSurvivesRestart",
+        "seconds": 7.722,
+        "passed": true
+      },
+      {
+        "name": "bundledRecognizerTranscribesJapaneseAudio",
+        "seconds": 128.007,
+        "passed": true
+      },
+      {
+        "name": "actualVideoCaptionShadowAndCue",
+        "seconds": 34.345,
+        "passed": true
+      },
+      {
+        "name": "videoPlaybackCaptureProducesJapaneseCaptions",
+        "seconds": 219.594,
+        "passed": true
+      }
+    ],
+    "capturedAudioCaptions": [
+      "今日は何にしますか?",
+      "温かいコーヒーをください"
+    ],
+    "timeToFirstTwoLinesSeconds": 209.267,
+    "hostOutputVerified": false,
+    "physicalDeviceVerified": false,
+    "repeatRuns": [
+      {
+        "source": "cb49ab8",
+        "run": "https://github.com/ioi610/shengge/actions/runs/48247595199/job/148110153524",
+        "passed": false,
+        "failure": "Emulator disconnected during actualVideoCaptionShadowAndCue; only two preceding tests completed"
+      },
+      {
+        "source": "bedf07f",
+        "run": "https://github.com/ioi610/shengge/actions/runs/48249346850/job/148116008157",
+        "passed": false,
+        "completed": [
+          "collectionSurvivesRestart",
+          "bundledRecognizerTranscribesJapaneseAudio",
+          "actualVideoCaptionShadowAndCue"
+        ],
+        "failure": "Emulator disconnected 12.937 seconds into videoPlaybackCaptureProducesJapaneseCaptions; only three tests completed"
+      }
+    ]
+  },
+  "ios-simulator": {
+    "source": "cb49ab8",
+    "run": "https://github.com/ioi610/shengge/actions/runs/48247595199/job/148110153455",
+    "environment": "iOS 18.5 / iPhone 16 Pro simulator",
+    "checks": [
+      "collection persistence",
+      "decoded video and nonzero audio after normal play",
+      "transparent original caption",
+      "shadow gap",
+      "cue hidden before answer",
+      "answer playback and rating"
+    ],
+    "recognitionTested": false,
+    "coldStartDirectShadow": {
+      "source": "bedf07f",
+      "run": "https://github.com/ioi610/shengge/actions/runs/48249346850/job/148116008199",
+      "passed": true
+    },
+    "latestWatchFirst": {
+      "source": "bedf07f",
+      "passed": false,
+      "failure": "SEEK_TIMEOUT after ordinary playback and pause; time=2 readyState=4 seeking=true audioPeak=0.5132088661193848"
+    },
+    "overallAcceptance": "failed; previous pass is not repeatable"
+  },
+  "android-release": {
+    "source": "f7b7f17",
+    "run": "https://github.com/ioi610/shengge/actions/runs/48248559668",
+    "installedTestsPassed": 2,
+    "videoTestsCompleted": false,
+    "hostAudio": {
+      "frames": 8333670,
+      "sampleRate": 16000,
+      "peak": 0,
+      "rms": 0
+    },
+    "conclusion": "cancelled after emulator disconnect and stuck cleanup; not passed",
+    "latestRepeat": {
+      "workflowSource": "3b26cfb",
+      "apkSource": "f7b7f17a0f508a3eefaf17f7baac7343bb13ffdf",
+      "run": "https://github.com/ioi610/shengge/actions/runs/48250827323/job/148120501253",
+      "environment": "Android 15 x86_64 emulator, PulseAudio, host HardwareDecoder disabled",
+      "passedTests": [
+        "collectionSurvivesRestart",
+        "bundledRecognizerTranscribesJapaneseAudio",
+        "actualVideoCaptionShadowAndCue"
+      ],
+      "incompleteTest": "videoPlaybackCaptureProducesJapaneseCaptions",
+      "hostAudio": {
+        "sampleRate": 16000,
+        "channels": 1,
+        "frames": 2888430,
+        "peak": 0.0,
+        "rms": 0.0,
+        "endpoint": "PulseAudio emulator output monitor; not physical speakers"
+      },
+      "conclusion": "failed; video capture test terminated without completion; host audio samples all zero"
+    }
+  }
+}

@@ -33,4 +33,6 @@ python3 android/sign-release.py app-release-unsigned.apk --apksigner /path/to/li
 
 CI 会在 Android 35 x86_64 模拟器安装 Debug 包、检查合集重开恢复，并让实际 JNI 模型转写测试日语音频。该音频仅在测试 APK 中，正式应用不含示例。模拟器结果不代表手机真实网站音轨采集、性能或所有句子的识别精度。
 
+`PlaybackFlowTest` 另用真实 WebView 视频执行字幕轨、跟读留白、接话隐藏/核对、自评及困难句重练，再单独测试 MediaProjection 捕获视频音轨并生成字幕。只替换测试站点 HTTP 响应，不伪造播放器、原生消息或识别结果。[原生复测与当前失败项](../docs/evidence/2026-12-09-platform-playback.md)分别记录，不以 JNI 离线转写代替视频采集通过。
+
 `test-release.sh` 可对既有 Release APK 和测试 APK 执行相同原生检查，CI 会用显式的一次性证书签署二者、安装到模拟器并核对两项测试通过。该证书不用于分发，也不会随下载包提供。
