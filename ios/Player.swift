@@ -7,7 +7,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
  #if DEBUG
  @Published var qaAudit=""
  private var qaLast=""
- private func qaLog(_ value:String){if qaFixture != nil && value != qaLast {qaLast=value;print("SHENGGE_MEDIA_QA",value)}}
+ private func qaLog(_ value:String){if qaFixture != nil && value != qaLast {qaLast=value;NSLog("SHENGGE_MEDIA_QA %@",value)}}
  var qaFixture:URL? {ProcessInfo.processInfo.environment["SHENGGE_QA_VIDEO"]=="1" ? Bundle.main.url(forResource:"demo",withExtension:"html",subdirectory:"PlayerAssets"):nil}
  #endif
  @Published var hasVideo=false

@@ -20,6 +20,16 @@ final class PracticeUITests:XCTestCase {
   app.webViews.buttons["打开视频"].tap()
   let shadow=app.webViews.buttons["跟读"];XCTAssertTrue(shadow.waitForExistence(timeout:20))
   let ready=NSPredicate(format:"enabled == true");expectation(for:ready,evaluatedWith:shadow);waitForExpectations(timeout:20)
+  // Verify ordinary playback before asking the native player to seek a sentence.
+  // Mobile WebKit may defer decoding a preload-only file until its first play.
+  app.webViews.buttons["播放或暂停"].tap()
+  let sound=app.staticTexts["qa-video-audit"]
+  let audible=NSPredicate { _,_ in
+   guard let bytes=sound.label.data(using:.utf8),let d=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else{return false}
+   return (d["time"] as? Double ?? 0)>2.2 && (d["audioPeak"] as? Double ?? 0)>0.001 && (d["paused"] as? Bool)==false
+  }
+  expectation(for:audible,evaluatedWith:sound);waitForExpectations(timeout:20)
+  app.webViews.buttons["播放或暂停"].tap()
   shadow.tap()
   let caption=app.staticTexts["original-caption"]
   let text=NSPredicate(format:"label CONTAINS %@","今日は");expectation(for:text,evaluatedWith:caption);waitForExpectations(timeout:15)
