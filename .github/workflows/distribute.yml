@@ -5,6 +5,7 @@ on:
       tag: {description: Existing draft release tag, required: true}
 permissions:
   contents: write
+  actions: read
 env:
   TAG: ${{ inputs.tag }}
   GH_TOKEN: ${{ github.token }}
