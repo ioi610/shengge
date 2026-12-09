@@ -4,7 +4,7 @@ on:
     branches: [codex/multiplatform-android]
   workflow_dispatch:
 concurrency:
-  group: cross-platform-${{ github.ref }}
+  group: cross-platform-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 permissions:
   contents: read
