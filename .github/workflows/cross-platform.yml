@@ -2,6 +2,10 @@ name: Standalone and mobile validation
 on:
   push:
     branches: [codex/multiplatform-android]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/workflows/android-playback-release.yml'
   workflow_dispatch:
 concurrency:
   group: cross-platform-${{ github.ref }}-${{ github.sha }}
