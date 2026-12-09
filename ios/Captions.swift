@@ -17,9 +17,9 @@ import Speech
         }
         guard session==id else{throw CancellationError()}
         guard permission == .authorized,let recognizer=SFSpeechRecognizer(locale:Locale(identifier:locale)),
-              recognizer.supportsOnDeviceRecognition,recognizer.isAvailable else{throw Failure("此设备或语言暂不可用本机识别，可导入 SRT/VTT")}
+              recognizer.supportsOnDeviceRecognition,recognizer.isAvailable else{throw Failure("此设备或语言暂不可用本机识别，请确认系统语音语言包已下载")}
         let recorder=RPScreenRecorder.shared();self.recorder=recorder
-        guard recorder.isAvailable else{throw Failure("当前设备无法采集播放音轨，可导入字幕")}
+        guard recorder.isAvailable else{throw Failure("当前设备无法采集播放音轨，可使用网站字幕")}
         recorder.isMicrophoneEnabled=false
         deliver=onLine
         var packetOrigin:Double?

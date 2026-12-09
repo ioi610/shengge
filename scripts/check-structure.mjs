@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
-const ignored = new Set(['.git', '.qa', '.local-asr', 'node_modules', 'dist', 'release', 'build', 'xcuserdata', '__pycache__']);
+const ignored = new Set(['.git', '.qa', '.local-asr', 'node_modules', 'dist', 'release', 'build', 'xcuserdata', '__pycache__', '.gradle', '.cxx']);
 async function filesIn(dir) {
   const files = [];
   for (const entry of await readdir(path.join(root, dir), {withFileTypes: true})) {
@@ -38,7 +38,7 @@ for (const file of files.filter(f => f.startsWith('src/'))) {
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) specifier = node.argument.literal;
     if (specifier && ts.isStringLiteralLike(specifier) && specifier.text.startsWith('.')) {
       const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier.text));
-      if (resolved.startsWith('desktop/') || resolved.startsWith('ios/')) failures.push(`${file}: shared source imports platform ${specifier.text}`);
+      if (resolved.startsWith('desktop/') || resolved.startsWith('ios/') || resolved.startsWith('android/') || resolved.startsWith('mobile/')) failures.push(`${file}: shared source imports platform ${specifier.text}`);
       if (file.startsWith('src/core/') && !resolved.startsWith('src/core/')) failures.push(`${file}: core imports outside core: ${specifier.text}`);
     }
     ts.forEachChild(node, inspect);

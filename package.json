@@ -14,7 +14,9 @@
     "check:structure": "node scripts/check-structure.mjs",
     "build:training": "node --input-type=module -e \"process.env.SHENGGE_OUTPUT='dist/desktop-training'; await import('./scripts/build.mjs')\"",
     "build:ios": "node ios/build.mjs",
-    "desktop:standalone": "node desktop/standalone/build.mjs"
+    "desktop:standalone": "node desktop/standalone/build.mjs",
+    "build:mobile": "node mobile/build.mjs",
+    "build:android": "node mobile/build.mjs android/app/src/main/assets/player"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

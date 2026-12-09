@@ -21,8 +21,8 @@ targets:
         PRODUCT_NAME: Shengge
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        CURRENT_PROJECT_VERSION: 3
-        MARKETING_VERSION: 0.3.7
+        CURRENT_PROJECT_VERSION: 41
+        MARKETING_VERSION: 0.5.0
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_CFBundleDisplayName: 声格

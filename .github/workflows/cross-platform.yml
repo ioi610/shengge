@@ -1,0 +1,107 @@
+name: Standalone and mobile validation
+on:
+  push:
+    branches: [codex/multiplatform-android]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm run check && npm test && npm run build:mobile
+  desktop:
+    needs: shared
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm run desktop:standalone
+      - name: Package Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SHENGGE_VERSION = node --input-type=module -e "import {desktopVersion} from './desktop/version.mjs'; console.log(desktopVersion)"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/standalone/windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dir = "$env:RUNNER_TEMP\Installed Shengge"
+          $p = Start-Process release/Shengge-Windows-x64-Setup.exe -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART `"/DIR=$dir`""
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          if (!(Test-Path "$dir/Shengge.exe")) { throw 'Installation missing' }
+      - name: Package and install Linux
+        if: runner.os == 'Linux'
+        run: |
+          node desktop/standalone/package-linux.mjs
+          sudo apt-get update -qq
+          sudo apt-get install -y ./release/*.deb
+          test -x /opt/shengge/Shengge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}-candidate
+          path: |
+            release/*Setup.exe
+            release/*.deb
+  ios:
+    needs: shared
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm run build:ios
+      - name: Build device archive and simulator
+        run: |
+          xcodebuild -quiet -project ios/Shengge.xcodeproj -scheme Shengge -configuration Release -destination 'generic/platform=iOS' -archivePath build/Shengge.xcarchive CODE_SIGNING_ALLOWED=NO archive
+          xcodebuild -quiet -project ios/Shengge.xcodeproj -scheme Shengge -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim build
+      - name: Verify persistence on iPhone simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild -quiet test -project ios/Shengge.xcodeproj -scheme Shengge -configuration Debug -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath build/sim -resultBundlePath build/Practice.xcresult
+      - name: Archive review artifacts
+        if: always()
+        run: |
+          mkdir -p release
+          if [ -d build/Shengge.xcarchive ]; then ditto -c -k --keepParent build/Shengge.xcarchive release/Shengge-iOS-unsigned.xcarchive.zip; fi
+          if [ -d build/Practice.xcresult ]; then ditto -c -k --keepParent build/Practice.xcresult release/Practice.xcresult.zip; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: iOS-candidate, path: release/*.zip}
+  android:
+    needs: shared
+    runs-on: ubuntu-22.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Prepare hash-verified model and mobile assets
+        run: |
+          mkdir -p .qa/android
+          curl -fL --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin -o .qa/android/model.bin
+          SHENGGE_MODEL_PATH=.qa/android/model.bin node android/prepare.mjs
+      - run: ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-candidate
+          path: |
+            android/app/build/outputs/apk/**/*.apk
+            android/app/build/reports/lint-results-debug.html

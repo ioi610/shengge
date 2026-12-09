@@ -1,16 +1,15 @@
 # iOS 应用
 
-| 文件 | 职责 |
-| --- | --- |
-| `App.swift` | 应用入口、列表与练习界面 |
-| `Player.swift` | WebKit 播放器、桥消息、播放状态 |
-| `Captions.swift` | 字幕及设备语音识别路径 |
-| `shared.ts` | 与共享领域逻辑连接的 JS |
-| `build.mjs` | 打包 shared 与 desktop/media，并复制示例 |
-| `PlayerAssets/` | 随包资源；生成 JS 不手改 |
-| `Shengge.xcodeproj/`、`project.yml` | 现有 Xcode 工程与工程描述；修改配置时注意同步 |
-| `PracticeUITests.swift` | iPhone/iPad 播放、练习和界面检查 |
+iOS 16+ 的独立 WKWebView 应用，界面、跟读、接话及合集与 [手机共用层](../mobile/README.md)一致；本机中文翻译需要 iOS 18+。
 
-根目录运行 `npm run build:ios` 后用 Xcode 打开工程。模拟器不等于真机：语音识别、应用内采集、受保护音轨和系统授权必须在目标设备验证。真机需自己的签名 Team，未签名归档不能直接安装。
+- App.swift：播放器、透明字幕、全屏布局、系统翻译会话。
+- Player.swift：仅本地页面可访问的消息桥、视频导航与保存。首次启动复制旧记录，原记录不删除。
+- Captions.swift：ReplayKit 仅采集应用音轨，Speech 本机转写；不录麦克风。
+- build.mjs：装配共用页面，不携带正式示例视频。
+- PracticeUITests.swift：首页、合集持久化。
 
-iOS 并不运行 Chrome 的 offscreen worker；不要承诺与 WebGPU 扩展完全相同的识别结果。共享脚本变更检查 JS 构建，Swift 行为变更按 [mobile.yml](../.github/workflows/mobile.yml)执行原生构建及 UI 测试，再记录真机限制。
+`npm run build:ios` 后用 Xcode 打开 Shengge.xcodeproj。未签名归档不能直接安装；真机需要 Apple 签名 Team，TestFlight/App Store 分发需要开发者账号。
+
+iOS Speech 无可靠通用音频语言检测接口：自动模式先取网站字幕轨语言；没有语言线索时提示手动选择，不假称已自动识别。设备必须支持所选语言的 on-device recognition。语音包不可用或网站拒绝音轨采集时使用已有网站字幕，并显示具体原因。
+
+CI 编译及模拟器合集检查不能替代真机声音、逐句字幕、跟读、接话和系统授权验收。

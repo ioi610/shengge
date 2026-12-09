@@ -117,6 +117,6 @@ async function command(c:Command){
       cues=readSubtitleCues(track).slice(0,5000).map(({startMs,endMs,text})=>({startMs,endMs,text}));
     }
   }
-  return {ready:true,duration:a.duration,position:Math.round(a.position),paused:v.paused,title:document.title,site:!theater,result,cues:cues?.length?cues:c.tracks?catalog:[]};
+  return {ready:true,duration:a.duration,position:Math.round(a.position),paused:v.paused,title:document.title,language:Array.from(v.textTracks).find(t=>t.language)?.language??'',site:!theater,result,cues:cues?.length?cues:c.tracks?catalog:[]};
 }
 Object.assign(globalThis,{shenggeMedia:command});

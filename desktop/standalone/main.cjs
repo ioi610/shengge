@@ -14,25 +14,26 @@ const key=JSON.parse(fs.readFileSync(path.join(training,'manifest.json'))).key;
 const id=[...createHash('sha256').update(Buffer.from(key,'base64')).digest().subarray(0,16)].flatMap(v=>[v>>4,v&15]).map(v=>String.fromCharCode(97+v)).join('');
 const origin='chrome-extension://'+id;
 let migrationError;
-if(!process.env.SG_STANDALONE_PROFILE){try{migrateLegacy({source:path.join(app.getPath('appData'),'声格','练习'),target:dataRoot,extensionId:id});}catch(e){migrationError=e;}}
+if(!process.env.SG_STANDALONE_PROFILE){try{migrateLegacy({source:process.platform==='darwin'?path.join(app.getPath('appData'),'声格','练习'):path.join(app.getPath('appData'),'Shengge','Practice'),target:dataRoot,extensionId:id});}catch(e){migrationError=e;}}
 const home=origin+'/home.html';
 const serviceToken=JSON.parse(fs.readFileSync(path.join(training,'desktop-service.json'))).token;
 const trusted=value=>{try{const u=new URL(value);return u.origin===origin||u.protocol==='chrome-extension:'&&u.hostname===id||u.protocol==='https:'&&['youtube.com','www.youtube.com','m.youtube.com','www.bilibili.com','bilibili.com','m.bilibili.com','accounts.google.com','passport.bilibili.com'].includes(u.hostname);}catch{return false;}};
-function windowOptions(show=true){return {width:1180,height:800,minWidth:900,minHeight:640,show,title:'声格',backgroundColor:'#0f1012',autoHideMenuBar:false,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}};}
+function windowOptions(show=true){return {width:1180,height:800,minWidth:900,minHeight:640,show,title:'声格',backgroundColor:'#0f1012',autoHideMenuBar:process.platform!=='darwin',icon:path.join(training,'icons/macos-icon-512.png'),webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,backgroundThrottling:false}};}
 function navigate(url){if(trusted(url)){void main.webContents.loadURL(url);main.show();main.focus();}}
 function menu(){Menu.setApplicationMenu(Menu.buildFromTemplate([
  {label:'声格',submenu:[{role:'about',label:'关于声格'},{type:'separator'},{role:'hide',label:'隐藏声格'},{role:'hideOthers',label:'隐藏其他应用'},{role:'unhide',label:'显示全部'},{type:'separator'},{role:'quit',label:'退出声格'}]},
  {label:'视频',submenu:[{label:'视频首页',accelerator:'CmdOrCtrl+1',click:()=>navigate(home)},{label:'学习记录',accelerator:'CmdOrCtrl+2',click:()=>navigate(origin+'/index.html#records')},{type:'separator'},{label:'重新载入视频',accelerator:'CmdOrCtrl+R',click:()=>main.webContents.reload()}]},
  {label:'编辑',submenu:[{role:'undo',label:'撤销'},{role:'redo',label:'重做'},{type:'separator'},{role:'cut',label:'剪切'},{role:'copy',label:'复制'},{role:'paste',label:'粘贴'},{role:'selectAll',label:'全选'}]},
- {label:'窗口',submenu:[{role:'minimize',label:'最小化'},{label:'全屏',accelerator:'Ctrl+Command+F',click:()=>main.setFullScreen(!main.isFullScreen())},{role:'front',label:'前置声格'}]},
+ {label:'窗口',submenu:[{role:'minimize',label:'最小化'},{label:'全屏',accelerator:process.platform==='darwin'?'Ctrl+Command+F':'F11',click:()=>main.setFullScreen(!main.isFullScreen())},{role:'front',label:'前置声格'}]},
  {label:'帮助',submenu:[{label:'使用方式',click:()=>dialog.showMessageBox(main,{title:'声格',message:'粘贴链接 → 播放 → 练习',detail:'在首页粘贴 YouTube 或 B 站视频链接。\n在同一播放器里选择跟读或接话；跟读会逐句播放、留白并重复。\n点击「开启中文译文」显示中文；学习进度自动保存。'})}]}
 ]));}
 function translatorExecutable(){
  if(process.env.SG_TRANSLATOR_BIN)return process.env.SG_TRANSLATOR_BIN;
- const runtime=path.join(app.getPath('appData'),'Shengge','Runtime','standalone-translation-v1','Brave Browser.app');
+ if(process.platform!=='darwin')return path.join(process.resourcesPath,'translation-runtime',process.platform==='win32'?'chrome.exe':'chrome');
  const source=app.isPackaged?path.join(process.resourcesPath,'translation-runtime','Brave Browser.app'):path.resolve(__dirname,'../../release/声格.app/Contents/Helpers/Brave Browser.app');
- if(!fs.existsSync(runtime)){fs.mkdirSync(path.dirname(runtime),{recursive:true});fs.cpSync(source,runtime,{recursive:true,verbatimSymlinks:true});}
- return path.join(runtime,'Contents/MacOS/Brave Browser');
+ // The signed runtime is already bundled. Its writable profile and downloaded
+ // language models remain in Application Support; do not copy the engine there.
+ return path.join(source,'Contents/MacOS/Brave Browser');
 }
 function createWindow(){
  main=new BrowserWindow(windowOptions());menu();
@@ -41,7 +42,7 @@ function createWindow(){
  main.on('page-title-updated',event=>{event.preventDefault();main.setTitle('声格');});
  main.webContents.on('will-navigate',(event,url)=>{if(!trusted(url))event.preventDefault();});
  main.webContents.setWindowOpenHandler(({url})=>{if(trusted(url))navigate(url);return {action:'deny'};});
- main.on('close',()=>{recognition?.destroy();translator?.stop();});
+ main.on('close',()=>{recognitionReady=undefined;recognition?.destroy();recognition=undefined;translator?.stop();});
  void main.loadURL(home);
  if(process.env.SG_STANDALONE_DEBUG==='1')globalThis.shenggeWindow=main;
 }
