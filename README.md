@@ -1,63 +1,117 @@
-# 声格
+<p align="center">
+  <img src="assets/showcase/hero.png" alt="声格：把看过的剧情，变成能接出的对白。逐句跟读、脱稿接话、重练难句。" width="100%">
+</p>
 
-粘贴哔哩哔哩或 YouTube 视频链接，在同一播放器里听原声、逐句复读、留白跟读，再看提示片段接下一句。学习记录保存在当前设备。
+<p align="center">
+  <a href="#功能演示">观看演示</a> ·
+  <a href="#下载安装">下载安装</a> ·
+  <a href="#开始练习">开始练习</a> ·
+  <a href="docs/README.md">开发文档</a>
+</p>
+
+**把喜欢的外语视频，变成自己的对白练习。** 粘贴哔哩哔哩或 YouTube 链接，在同一播放器里听一句、跟着说，再隐藏答案接下一句。从记住一句开始，朝着背下一整集剧情练习。
+
+## 功能演示
+
+[![点击观看：跟读、接话、原声核对与困难句重练的完整流程](assets/showcase/demo-preview.png)](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Guide-zh-CN.mp4)
+
+<p align="center">
+  <a href="https://github.com/ioi610/shengge/releases/latest/download/Shengge-Guide-zh-CN.mp4"><b>▶ 观看 / 下载 67 秒功能介绍</b></a><br>
+  <sub>真实桌面操作 · 鼠标点击提示 · 演示保留原声 · 仅片头片尾配乐</sub>
+</p>
+
+## 从听懂，到接得上
+
+| 01 · 跟读记忆 | 02 · 隐藏答案接话 | 03 · 把难句练熟 |
+| --- | --- | --- |
+| 听一句原声，在留白时开口，按设定次数重复。 | 先看上一句视频提示，自己接出下一句，再听原声核对。 | 自评「能接出」或「卡住了」，集中重练不熟悉的句子。 |
+
+- **在同一个播放器里练。** 跟读包含逐句播放、留白和重复；完成第一阶段后进入接话。
+- **把电视剧整理成合集。** 自定义合集名称和每一集的名字，按顺序练习。
+- **按视频保存进度。** 同一个视频继续原记录，下次打开接着练。
+- **原文与中文译文一起看。** 字幕透明显示；接话答案及其译文在揭晓后出现。
 
 ## 下载安装
 
-[46 秒中文使用教程（MP4）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Guide-zh-CN.mp4) · [全部发布文件](https://github.com/ioi610/shengge/releases/latest)
+[查看所有发布文件 →](https://github.com/ioi610/shengge/releases/latest)
 
-| 平台 | 下载 | 安装方式 |
+> **版本说明**：上方演示录自新版 macOS 桌面应用，当前主分支已合并跟读入口、视频合集等改动。公开安装包仍为 **0.3.7**，界面和功能可能与演示不同；本次更新了源码、首页和介绍视频，没有重新发布各平台安装包。
+
+| 使用平台 | 下载入口 | 安装条件 |
 | --- | --- | --- |
-| macOS 13+ · Apple 芯片 | [下载本机编译安装包（ZIP）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-macOS-arm64-source.zip) | 需要 Apple 命令行工具。解压后按下方步骤安装。 |
-| Windows x64 | [下载安装程序（EXE）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Windows-x64-Setup.exe) · [下载便携版（ZIP）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Windows-x64.zip) | 双击安装程序，从开始菜单打开。使用便携版时，完整解压后运行 `Shengge.exe`。 |
-| Linux · Debian / Ubuntu x86-64 | [下载 DEB 安装包](https://github.com/ioi610/shengge/releases/latest/download/shengge_0.3.7_amd64.deb) | 在下载目录运行 `sudo apt install ./shengge_0.3.7_amd64.deb`。 |
-| iPhone / iPad · iOS 16+ | [下载 Xcode 工程](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iOS-Xcode.zip) · [下载模拟器版](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iOS-Simulator.zip) | 真机安装需要签名。在 Mac 上用 Xcode 打开工程，选择自己的 Team、Bundle Identifier 和已连接的设备，然后运行。 |
-| Chrome 桌面扩展 · 137+ | [下载 Chrome 扩展（ZIP）](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Chrome.zip) | 解压，在 `chrome://extensions` 开启「开发者模式」，点「加载已解压的扩展程序」，选中 `extension` 文件夹。 |
+| **macOS · Apple 芯片** | [本机编译安装包 ZIP](https://github.com/ioi610/shengge/releases/latest/download/Shengge-macOS-arm64-source.zip) | macOS 13+；需 Apple 命令行工具，步骤见下方。 |
+| **Windows · x64** | [安装程序 EXE](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Windows-x64-Setup.exe) · [便携版 ZIP](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Windows-x64.zip) | 安装后从开始菜单打开；便携版须完整解压。 |
+| **Linux · x86-64** | [Debian / Ubuntu DEB](https://github.com/ioi610/shengge/releases/latest/download/shengge_0.3.7_amd64.deb) | 使用系统软件安装器或 `apt install` 安装。 |
+| **Chrome 桌面扩展** | [扩展 ZIP](https://github.com/ioi610/shengge/releases/latest/download/Shengge-Chrome.zip) | Chrome 137+；解压后通过开发者模式加载。 |
+| **iPhone / iPad** | [Xcode 工程](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iOS-Xcode.zip) · [模拟器版](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iOS-Simulator.zip) | iOS 16+；真机需 Mac、Xcode 与自行签名，非直接安装包。 |
 
-iOS 开发者也可[下载待签名的 iPhone 设备归档](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iPhone-unsigned.xcarchive.zip)。
+<details>
+<summary><b>macOS 安装步骤</b></summary>
 
-## 在 Apple 芯片 Mac 上安装
-
-1. 将 Mac 安装包解压到「下载」，确认里面有 `Shengge-Mac/install.py`。退出旧版声格。
-2. 在「终端」运行 `xcode-select -p`。如果提示找不到开发工具，运行 `xcode-select --install` 并等待系统完成安装。已安装 Xcode 或命令行工具的用户可以直接继续。
-3. 复制下面两行到终端运行。第一行在本机编译并校验声格，第二行打开个人「应用程序」文件夹里的新版本。
+1. 解压到「下载」，确认存在 `Shengge-Mac/install.py`，退出旧版声格。
+2. 在终端运行 `xcode-select -p`。如果尚未安装开发工具，运行 `xcode-select --install` 并等待安装完成。
+3. 运行以下命令，在本机编译并打开应用：
 
 ```sh
 /usr/bin/python3 "$HOME/Downloads/Shengge-Mac/install.py" &&
 open "$HOME/Applications/声格.app"
 ```
 
-此方式适用于 macOS 13 及以上的 Apple 芯片 Mac，包内含 Brave Software 原厂签名并经 Apple 公证的播放器运行时，以及离线语音模型。新版会继续使用当前用户的学习记录。当前公开版采用本机编译安装，尚未提供 Apple 公证的拖放安装包。
+此公开安装包适用于 Apple 芯片 Mac，包含浏览器运行时与离线语音模型，继续使用当前用户的学习记录。声格尚未提供 Apple 公证的拖放安装包；浏览器运行时的签名不等同于声格本身的分发签名。
 
-## 播放时全屏
+</details>
 
-- 桌面版点播放器下方的「全屏」，也可以双击画面或按 F。按 Esc 退出。
-- Chrome 扩展在原视频页打开声格后，点练习工具栏的全屏图标。再点一次或按 Esc 退出。
-- iPhone 和 iPad 点视频右上角的双箭头。可以转为横屏，在同一画面看字幕、跟读和接话，再点双箭头返回列表布局。
+<details>
+<summary><b>Chrome、Windows、Linux 与 iOS 安装步骤</b></summary>
 
-## 第一次练习
+**Chrome**：解压 ZIP → 打开 `chrome://extensions` → 开启「开发者模式」→「加载已解压的扩展程序」→ 选择 `extension` 文件夹。打开视频页面后点击声格扩展。
 
-1. 在桌面首页或 iPhone 首页粘贴视频链接，也可以打开自带的咖啡馆示例。
-2. 选「复读」听同一句原声，选「跟读」在留白时开口。桌面可在播放器下方调节遍数，iPhone 在右上角设置中调节。
-3. 选「接话」，看提示片段，停下时说出下一句，再听原声并自评。已经回答的对白会显示在列表里。
-4. 回首页或学习记录，按视频继续。各设备独立保存，首次桌面版安装已内置识别模型。
+**Windows**：双击安装程序，按向导完成；便携版完整解压后运行 `Shengge.exe`。
 
-桌面播放器与 Chrome 扩展使用 WebGPU 做本机识别，清晰度和覆盖率受原片音轨影响。iOS 使用 WebKit 播放视频，优先读取网站提供的字幕，也支持 SRT/VTT、手动标记和可用语言的设备端语音识别。点击自动识别后，iOS 会请求语音识别和应用内采集授权。受保护的音轨可能无法读取。首次可用内置示例体验跟读和接话。
+**Linux**：在下载目录执行：
 
-## 从源码构建
+```sh
+sudo apt install ./shengge_0.3.7_amd64.deb
+```
 
-安装 Node.js 22+ 后运行 `npm ci`。下列命令从仓库根目录执行。
+**iOS**：在 Mac 上用 Xcode 打开工程，选择自己的 Team、Bundle Identifier 和已连接设备，然后运行。也提供[待签名的 iPhone 归档](https://github.com/ioi610/shengge/releases/latest/download/Shengge-iPhone-unsigned.xcarchive.zip)。
 
-- 扩展：`npm run build && node scripts/package.mjs && python3 distribution/package-extension.py`
-- Apple 芯片 Mac：`node desktop/build.mjs`
-- Windows / Linux：安装 Go、Python 3.9+ 和 curl。先运行 `npm run build:training`，再运行 `python3 desktop/portable/package.py win64` 或 `python3 desktop/portable/package.py linux64`。Windows 安装向导可用 Inno Setup 6 编译 desktop/portable/windows.iss。
-- iOS：`node ios/build.mjs`，用 Xcode 打开 ios/Shengge.xcodeproj，选择 iPhone 模拟器或带签名的真机目标。
-- 运行检查：`npm run check && npm test`。分支和 PR 执行共享代码检查；标签和手动工作流构建平台包，结果见仓库 Actions。
+</details>
 
-[Chrome 扩展加载说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Apple 设备开发与运行](https://developer.apple.com/documentation/xcode/running-your-app-in-simulator-or-on-a-device)
+## 开始练习
 
-## 开发文档
+1. **放入视频。** 在首页粘贴链接；一整套剧集可以先建合集，再为各集添加链接和名称。
+2. **一句一句跟读。** 听原声、留白开口、重复巩固。已经掌握的句子可以跳过并计入完成进度。
+3. **试着自己接话。** 进入接话后，看视频提示，在答案隐藏时回忆下一句；点击「听原声核对」后自评。
+4. **把卡住的句子练熟。** 重练困难句，按视频保存进度，下次继续。
 
-[文档首页](docs/README.md) · [源码模块导航](src/README.md) · [开发与构建](docs/development/setup.md) · [故障排查](docs/operations/troubleshooting.md) · [平台验收与发布](docs/operations/releases.md) · [贡献指南](CONTRIBUTING.md)
+<details>
+<summary><b>字幕、全屏与学习记录</b></summary>
 
-扩展、桌面与 iOS 的实现和安装条件有差异，见[产品能力说明](docs/product/behavior.md)。未完成的维护事项见[缺口清单](docs/maintenance/gaps.md)。
+- **字幕**：利用可读取的网站字幕与本机语音识别补充对白。识别准确率与等待时间受音轨、设备和网络影响；不保证每一句都能正确识别。桌面中文译文需要相应语言包。
+- **全屏**：桌面使用「全屏」、双击或 F，Esc 退出；扩展使用练习工具栏的全屏按钮。iOS 使用视频右上角的全屏入口。
+- **进度**：保存在当前设备，没有账号或跨设备同步。「能接出 / 卡住了」是用户自评，不是自动发音评分。
+- **平台差异**：iOS 使用独立实现，安装和识别条件与桌面不同。详见[产品能力与边界](docs/product/behavior.md)。
+
+遇到无声、无字幕、全屏或记录问题，请查看[故障排查](docs/operations/troubleshooting.md)，或[提交问题](https://github.com/ioi610/shengge/issues)。
+
+</details>
+
+## 开发与参与
+
+Node.js 22+，在仓库根目录执行：
+
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+```
+
+[开发与平台构建](docs/development/setup.md) · [源码模块导航](src/README.md) · [数据与隐私](docs/architecture/data-and-privacy.md) · [贡献指南](CONTRIBUTING.md)
+
+[平台验收与发布](docs/operations/releases.md) · [维护事项](docs/maintenance/gaps.md) · [全部文档](docs/README.md)
+
+---
+
+<p align="center"><sub>声格 · 从喜欢的剧情开始，一句一句练成自己的对白。</sub></p>

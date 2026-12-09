@@ -25,7 +25,7 @@ function menu(){Menu.setApplicationMenu(Menu.buildFromTemplate([
  {label:'视频',submenu:[{label:'视频首页',accelerator:'CmdOrCtrl+1',click:()=>navigate(home)},{label:'学习记录',accelerator:'CmdOrCtrl+2',click:()=>navigate(origin+'/index.html#records')},{type:'separator'},{label:'重新载入视频',accelerator:'CmdOrCtrl+R',click:()=>main.webContents.reload()}]},
  {label:'编辑',submenu:[{role:'undo',label:'撤销'},{role:'redo',label:'重做'},{type:'separator'},{role:'cut',label:'剪切'},{role:'copy',label:'复制'},{role:'paste',label:'粘贴'},{role:'selectAll',label:'全选'}]},
  {label:'窗口',submenu:[{role:'minimize',label:'最小化'},{label:'全屏',accelerator:'Ctrl+Command+F',click:()=>main.setFullScreen(!main.isFullScreen())},{role:'front',label:'前置声格'}]},
- {label:'帮助',submenu:[{label:'使用方式',click:()=>dialog.showMessageBox(main,{title:'声格',message:'粘贴链接 → 播放 → 练习',detail:'在首页粘贴 YouTube 或 B 站视频链接。\n在同一播放器里选择复读、跟读或接话。\n点击「开启中文译文」显示中文；学习进度自动保存。'})}]}
+ {label:'帮助',submenu:[{label:'使用方式',click:()=>dialog.showMessageBox(main,{title:'声格',message:'粘贴链接 → 播放 → 练习',detail:'在首页粘贴 YouTube 或 B 站视频链接。\n在同一播放器里选择跟读或接话；跟读会逐句播放、留白并重复。\n点击「开启中文译文」显示中文；学习进度自动保存。'})}]}
 ]));}
 function translatorExecutable(){
  if(process.env.SG_TRANSLATOR_BIN)return process.env.SG_TRANSLATOR_BIN;

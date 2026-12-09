@@ -1,0 +1,50 @@
+name: Publish approved product demo
+on:
+  push:
+    branches: [main]
+    paths:
+      - assets/showcase/Shengge-Guide-zh-CN.mp4
+      - .github/workflows/publish-showcase.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-showcase
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace demo and update its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: python
+        run: |
+          import hashlib, json, pathlib, subprocess, tempfile
+          def gh(*args):
+              return subprocess.check_output(['gh', *args], text=True)
+          release = json.loads(gh('api', f'repos/{__import__("os").environ["GH_REPO"]}/releases/latest'))
+          tag = release['tag_name']
+          source = pathlib.Path('assets/showcase/Shengge-Guide-zh-CN.mp4')
+          assert source.stat().st_size > 1_000_000
+          with tempfile.TemporaryDirectory() as work:
+              gh('release', 'download', tag, '--pattern', 'SHA256SUMS.txt', '--dir', work)
+              sums = pathlib.Path(work) / 'SHA256SUMS.txt'
+              lines = sums.read_text().splitlines()
+              old = [line for line in lines if line.split() and line.split()[-1].lstrip('*') == source.name]
+              assert len(old) == 1, 'Expected one existing video checksum'
+              digest = hashlib.sha256(source.read_bytes()).hexdigest()
+              sums.write_text('\n'.join(f'{digest}  {source.name}' if line == old[0] else line for line in lines) + '\n')
+              gh('release', 'upload', tag, str(source), '--clobber')
+              gh('release', 'upload', tag, str(sums), '--clobber')
+              body = release['body'].replace('46 秒中文使用教程（MP4）', '67 秒功能介绍（MP4）')
+              marker = '<!-- current-product-demo -->'
+              if marker in body:
+                  body = body.split(marker)[0].rstrip()
+              body += '\n\n' + marker + '\n### 功能介绍视频已更新\n\n67 秒真实桌面演示：逐句跟读 → 隐藏答案接话 → 原声核对 → 困难句重练。带鼠标点击提示，配乐仅在片头片尾。视频录自新版桌面应用；本 Release 的安装包仍为原 0.3.7 版本，本次仅替换视频及对应校验值。\n'
+              body_file = pathlib.Path(work) / 'release.md'
+              body_file.write_text(body)
+              gh('release', 'edit', tag, '--notes-file', str(body_file))
+              print(f'Published {source.name} to {tag}; SHA256 {digest}')

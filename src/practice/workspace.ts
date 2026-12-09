@@ -255,7 +255,7 @@ export class Workspace {
    else if(this.adapter.video.paused)await this.adapter.play();else this.adapter.pause();});
   this.renderControls();
  }
- async desktopMode(mode:'listen'|'shadow'|'cue'){
+ async desktopMode(mode:'shadow'|'cue'){
   if(this.discovering||this.engine?.saving||this.actionBusy)return;
   await this.act(async()=>{
    if(mode!=='cue')this.initialMode=mode;
@@ -284,7 +284,7 @@ export class Workspace {
   this.render();
  }
  private createEngine(){
-  const e=new Engine(this.adapter,this.client,!desktopTraining);
+  const e=new Engine(this.adapter,this.client,true);
   e.prepareRepeat=async()=>{if(['turn','vad'].includes(e.segment.source)&&(!e.segment.onsetVerified||(e.segment.onsetVersion??0)<3)){await this.refineStart();return false;}return true;};
   return e;
  }
@@ -436,7 +436,7 @@ export class Workspace {
     compactButton('next','下一句',()=>e.current===e.clip.segments.length-1&&this.continuous?void this.beginLive(false):void this.act(()=>e.select(e.current+1)),{disabled:busy||e.current===e.clip.segments.length-1&&(!this.continuous||this.nextPosition>=this.adapter.duration-100)})),
    h('span',{class:'counter','aria-label':`第 ${e.current+1} 句，共 ${e.clip.segments.length} 句`},`${e.current+1} / ${e.clip.segments.length}`),this.time));
   this.renderSettings();
-  this.extras.append(h('div',{class:'stage-actions',role:'group','aria-label':'阶段切换'},button('进入接话',()=>void this.act(async()=>{if(!this.adapter.cueSafe||!safeCue(e.clip.segments))throw Error('接话至少需要两句互不重叠的对白，请继续识别后再完成第一阶段。');await this.toStage('cue',true);}), 'text stage-next',{'aria-label':'完成第一阶段，进入接话',title:'结束此视频的复读／跟读，进入接话',disabled:busy})));
+  this.extras.append(h('div',{class:'stage-actions',role:'group','aria-label':'阶段切换'},button('进入接话',()=>void this.act(async()=>{if(!this.adapter.cueSafe||!safeCue(e.clip.segments))throw Error('接话至少需要两句互不重叠的对白，请继续识别后再完成第一阶段。');await this.toStage('cue',true);}), 'text stage-next',{'aria-label':'完成第一阶段，进入接话',title:'结束此视频的跟读练习，进入接话',disabled:busy})));
 
  }
  private renderSettings(){
@@ -469,7 +469,7 @@ export class Workspace {
   if(e.saving||e.error||this.actionBusy||!['listen','shadow'].includes(e.mode))return;
   if(e.clip.settings.targetDefault===this.initialTarget&&e.clip.settings.showJapanese===this.showCaptions){this.settingsDirty=false;this.settingsReady=false;return;}
   const revision=this.settingsRevision;this.settingsSaving=true;
-  try{await e.saveSettings(shadowSettings({...e.clip.settings,targetDefault:this.initialTarget,showJapanese:this.showCaptions}),desktopTraining?e.mode:'shadow',e.running);
+  try{await e.saveSettings(shadowSettings({...e.clip.settings,targetDefault:this.initialTarget,showJapanese:this.showCaptions}),'shadow',e.running);
    if(!e.saving&&revision===this.settingsRevision){this.settingsDirty=false;this.settingsReady=false;}
   }catch(error){this.error=message(error);this.showNotice();}
   finally{this.settingsSaving=false;if(!this.disposed){this.renderControls();if(this.settingsDirty&&!e.saving&&!e.error&&!this.error)queueMicrotask(()=>void this.saveCompactSettings());}}
