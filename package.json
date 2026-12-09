@@ -26,6 +26,7 @@
     "esbuild": "0.24.2",
     "fake-indexeddb": "6.0.0",
     "fflate": "0.8.2",
+    "playwright": "1.65.2",
     "tsx": "4.19.2",
     "typescript": "5.7.2"
   },

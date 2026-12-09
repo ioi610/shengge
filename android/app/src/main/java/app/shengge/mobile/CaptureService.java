@@ -3,6 +3,7 @@ import android.app.*;import android.content.*;import android.content.pm.ServiceI
 public final class CaptureService extends Service {
  interface Listener { void started();void lines(String key,JSONArray rows);void error(String key,String message);void pauseForDecode(Runnable ready);void resumeAfterDecode();double position();boolean playing(); }
  static volatile Listener listener;
+ static volatile boolean ready;
  private volatile boolean active;private MediaProjection projection;private AudioRecord audio;private Thread worker;
  public IBinder onBind(Intent i){return null;}
  public int onStartCommand(Intent intent,int flags,int startId){
@@ -25,9 +26,9 @@ public final class CaptureService extends Service {
   if(!destination.exists()){File temp=new File(getFilesDir(),"model.tmp");try(InputStream in=getAssets().open("ggml-small-q5_1.bin");OutputStream out=new FileOutputStream(temp)){byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);}if(!temp.renameTo(destination))throw new IOException("模型写入失败");}
   model=Whisper.open(destination.getAbsolutePath());if(model==0)throw new IOException("无法加载本机识别模型");
   short[] block=new short[320];ArrayList<Float> samples=new ArrayList<>();int silence=0;boolean speech=false;double origin=0;long silentSince=System.currentTimeMillis();
-  if(!active)return;audio.startRecording();if(listener!=null)listener.started();
+  if(!active)return;audio.startRecording();ready=true;if(listener!=null)listener.started();
   while(active){int n=audio.read(block,0,block.length);if(n<0)throw new IOException("视频音轨读取失败："+n);Listener l=listener;if(l==null)break;
-   if(!l.playing()){samples.clear();speech=false;silence=0;continue;}
+   if(!l.playing()){samples.clear();speech=false;silence=0;silentSince=System.currentTimeMillis();continue;}
    if(samples.isEmpty())origin=l.position();double energy=0;for(int i=0;i<n;i++)energy+=block[i]*(double)block[i];boolean voiced=Math.sqrt(energy/Math.max(1,n))>160;
    if(voiced){speech=true;silence=0;silentSince=System.currentTimeMillis();}else silence+=n;
    for(int i=0;i<n;i++)samples.add(block[i]/32768f);
@@ -42,5 +43,5 @@ public final class CaptureService extends Service {
   }
  }catch(Exception e){if(active)fail(key,e.getMessage());}finally{Whisper.close(model);if(audio!=null){try{audio.stop();}catch(Exception ignored){}audio.release();audio=null;}stopSelf();}}
  private void fail(String key,String message){if(listener!=null)listener.error(key,message);stopSelf();}
- public void onDestroy(){active=false;if(projection!=null){projection.stop();projection=null;}super.onDestroy();}
+ public void onDestroy(){ready=false;active=false;if(projection!=null){projection.stop();projection=null;}super.onDestroy();}
 }

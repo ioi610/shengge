@@ -32,8 +32,8 @@ public final class MainActivity extends Activity implements CaptureService.Liste
    case "caption": caption.setText(d.optString("text")+(d.optString("translation").isEmpty()?"":"\n"+d.optString("translation")));reply(id,true,null);break;
    case "fullscreen": setFullscreen(d.getBoolean("enabled"));reply(id,true,null);break;
    case "media": if(!d.optString("key").equals(key)||!allowed(video.getUrl()))throw new Exception("视频已切换");executeMedia(d,(value,error)->reply(request,value,error));break;
-   case "recognition-stop": stopCapture();reply(id,true,null);break;
-   case "recognition-start": {if(!d.optString("key").equals(key))throw new Exception("视频已切换");if(permissionRequest!=-1)throw new Exception("请先完成系统授权");language=d.optString("language","auto");permissionRequest=id;if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},41);else requestCapture();break;}
+   case "recognition-stop": if(d.optBoolean("retain",false)&&CaptureService.ready)recognizing=false;else stopCapture();reply(id,true,null);break;
+   case "recognition-start": {if(!d.optString("key").equals(key))throw new Exception("视频已切换");if(permissionRequest!=-1)throw new Exception("请先完成系统授权");if(CaptureService.ready&&language.equals(d.optString("language","auto"))){recognizing=true;reply(id,true,null);break;}stopCapture();language=d.optString("language","auto");permissionRequest=id;if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},41);else requestCapture();break;}
    case "translate": translate(id,d.getString("text"),d.optString("language","auto"));break;
    default:throw new Exception("无效的操作");
   }
@@ -65,7 +65,7 @@ public final class MainActivity extends Activity implements CaptureService.Liste
  public void started(){handler.post(()->{if(captureRequest!=-1){reply(captureRequest,true,null);captureRequest=-1;}});}
  public void lines(String sourceKey,JSONArray rows){handler.post(()->{if(recognizing&&sourceKey.equals(key))event(object("type","lines","key",key,"lines",rows));});}
  public void error(String sourceKey,String message){handler.post(()->{if(sourceKey.equals(key)){if(captureRequest!=-1){reply(captureRequest,null,message);captureRequest=-1;}recognizing=false;event(object("type","error","key",key,"message",message));}});}
- public double position(){return position;}public boolean playing(){return playing;}
+ public double position(){return position;}public boolean playing(){return playing&&recognizing;}
  public void pauseForDecode(Runnable ready){handler.post(()->executeMedia(object("key",key,"op","stop"),(v,e)->ready.run()));}
  public void resumeAfterDecode(){}
  protected void onPause(){super.onPause();if(permissionRequest==-1){stopCapture();video.onPause();event(object("type","suspend"));}}

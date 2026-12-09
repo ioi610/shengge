@@ -17,3 +17,5 @@ android/local.properties
 android/app/src/main/assets/
 *.keystore
 *.jks
+
+/android/app/src/androidTest/assets/

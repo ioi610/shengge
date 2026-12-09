@@ -43,7 +43,7 @@ export class MobileSession {
   if(this.mode==='shadow'&&this.line){this.record.counts[this.key]=(this.record.counts[this.key]??0)+1;this.phase='gap';}
  }
  afterGap(){if((this.record.counts[this.key]??0)<this.record.target&&!this.record.mastered![this.key])return true;return this.next();}
- rate(value:'can'|'stuck'|'skip'){if(this.phase!=='rating'&&value!=='skip')throw Error('请先听原声核对');this.record.ratings[this.key]=value;return this.next();}
+ rate(value:'can'|'stuck'|'skip'){if(this.phase!=='rating'&&value!=='skip')throw Error('请先听原声核对');this.record.ratings[this.key]=value;if(value==='skip')this.record.mastered![this.key]=true;return this.next();}
  addLines(rows:MobileLine[],duration=Infinity){
   const r=this.record,selected=this.line?.startMs;
   for(const l of rows){

@@ -3,6 +3,9 @@ on:
   push:
     branches: [codex/multiplatform-android]
   workflow_dispatch:
+concurrency:
+  group: cross-platform-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -37,6 +40,8 @@ jobs:
           $p = Start-Process release/Shengge-Windows-x64-Setup.exe -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART `"/DIR=$dir`""
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
           if (!(Test-Path "$dir/Shengge.exe")) { throw 'Installation missing' }
+          node desktop/standalone/smoke.mjs "$dir/Shengge.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package and install Linux
         if: runner.os == 'Linux'
         run: |
@@ -44,12 +49,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ./release/*.deb
           test -x /opt/shengge/Shengge
+          xvfb-run -a node desktop/standalone/smoke.mjs /opt/shengge/Shengge
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ runner.os }}-candidate
           path: |
             release/*Setup.exe
             release/*.deb
+            .qa/native/
   ios:
     needs: shared
     runs-on: macos-15
@@ -100,6 +107,23 @@ jobs:
           SHENGGE_MODEL_PATH=.qa/android/model.bin node android/prepare.mjs
       - run: ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
         working-directory: android
+      - name: Prepare native audio test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          mkdir -p android/app/src/androidTest/assets
+          ffmpeg -i tests/fixtures/media/cafe.mp4 -vn -ar 16000 -ac 1 -f f32le android/app/src/androidTest/assets/cafe.f32
+          sudo chmod a+rw /dev/kvm
+      - name: Install and exercise Android app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          working-directory: android
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -107,3 +131,5 @@ jobs:
           path: |
             android/app/build/outputs/apk/**/*.apk
             android/app/build/reports/lint-results-debug.html
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/

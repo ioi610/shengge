@@ -164,6 +164,7 @@
     rate(value) {
       if (this.phase !== "rating" && value !== "skip") throw Error("\u8BF7\u5148\u542C\u539F\u58F0\u6838\u5BF9");
       this.record.ratings[this.key] = value;
+      if (value === "skip") this.record.mastered[this.key] = true;
       return this.next();
     }
     addLines(rows, duration2 = Infinity) {
@@ -301,7 +302,7 @@
     });
   }
   async function open(url) {
-    await stop();
+    await stop(true);
     await save();
     generation++;
     session = new MobileSession(mobileRecord(url, history));
@@ -313,7 +314,7 @@
     await call("open", { url: session.record.url, key: session.record.videoKey });
     render();
   }
-  async function stop() {
+  async function stop(release = false) {
     run = "";
     gap = 0;
     if (session) {
@@ -321,10 +322,8 @@
       await media("stop").catch(() => {
       });
     }
-    if (recognizing) {
-      recognizing = false;
-      await call("recognition-stop");
-    }
+    recognizing = false;
+    await call("recognition-stop", { retain: !release });
   }
   async function discover() {
     if (!session) return;
@@ -346,7 +345,7 @@
     }
     if (recognizing) {
       recognizing = false;
-      await call("recognition-stop");
+      await call("recognition-stop", { retain: true });
     }
     gap = 0;
     const id = String(++sequence), g = generation;
@@ -458,7 +457,7 @@
     collections.unshift({ id: crypto.randomUUID(), name: v.name, color: 0, createdAt: now, updatedAt: now, videos: collectionLinks(v.links).map((x, i) => ({ ...x, title: `\u7B2C ${i + 1} \u96C6` })) });
   });
   $("home").onclick = action(async () => {
-    await stop();
+    await stop(true);
     await save();
     session = void 0;
     generation++;
@@ -626,7 +625,7 @@
   }
   w.nativeEvent = (event) => {
     if (event.type === "suspend") {
-      void stop().then(save).catch(note);
+      void stop(true).then(save).catch(note);
       return;
     }
     if (event.type === "fullscreen") {
