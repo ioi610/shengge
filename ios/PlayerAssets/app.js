@@ -264,9 +264,9 @@
       if (busy) return;
       busy = true;
       try {
+        note("");
         await fn();
         await save();
-        note("");
       } catch (e) {
         note(e);
       } finally {
@@ -353,6 +353,7 @@
     run = id;
     s.phase = answer ? "answering" : "playing";
     const range = s.range(answer);
+    s.record.position = range.from;
     try {
       const state = await media("range", { run: id, ...range });
       if (g !== generation) return;
@@ -463,11 +464,13 @@
     generation++;
     full = false;
     document.body.classList.remove("compact");
+    document.documentElement.classList.remove("compact");
     await call("close");
   });
   $("fullscreen").onclick = action(async () => {
     full = !full;
     document.body.classList.toggle("compact", full);
+    document.documentElement.classList.toggle("compact", full);
     await call("fullscreen", { enabled: full });
   });
   $("shadow").onclick = action(async () => {
@@ -602,16 +605,12 @@
         caption = text;
         await call("caption", { text, translation: input("translation").checked ? line?.chineseText ?? "" : "" });
         if (text && input("translation").checked && line && !line.chineseText) {
-          const current = caption;
-          try {
-            const translated = await call("translate", { text, language: line.language ?? language() });
-            if (g === generation && caption === current) {
-              line.chineseText = translated;
-              await call("caption", { text, translation: translated });
-            }
-          } catch (e) {
-            note(e);
-          }
+          void call("translate", { text, language: line.language ?? language() }).then(async (translated) => {
+            line.chineseText = translated;
+            if (g === generation && caption === text && input("captions").checked && input("translation").checked) await call("caption", { text, translation: translated });
+          }).catch((e) => {
+            if (g === generation && input("translation").checked) note(e);
+          });
         }
       }
       if (before !== s.record.lines.length || ready !== wasReady) render();
@@ -633,6 +632,7 @@
     if (event.type === "fullscreen") {
       full = event.enabled;
       document.body.classList.toggle("compact", full);
+      document.documentElement.classList.toggle("compact", full);
       return;
     }
     if (!session || event.key !== session.record.videoKey) return;

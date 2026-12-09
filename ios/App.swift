@@ -13,10 +13,11 @@ struct VideoSurface:UIViewRepresentable {
 }
 struct PlayerView:View {
  @ObservedObject var p:Player
- var body:some View {GeometryReader{g in VStack(spacing:0){
-  if p.hasVideo {VideoSurface(web:p.web).frame(height:p.fullscreen ? max(160,g.size.height-170):min(g.size.width*9/16,g.size.height*0.52)).overlay(alignment:.bottom){VStack(spacing:3){Text(p.caption).fontWeight(.semibold);if !p.chinese.isEmpty{Text(p.chinese).font(.subheadline)}}.foregroundStyle(.white).shadow(color:.black,radius:3).padding(8).allowsHitTesting(false)}}
-  VideoSurface(web:p.controls)
- }}.background(Color(red:0.06,green:0.07,blue:0.09)).statusBarHidden(p.fullscreen)}
+ @ViewBuilder private var video:some View {VideoSurface(web:p.web).overlay(alignment:.bottom){VStack(spacing:3){Text(p.caption).fontWeight(.semibold);if !p.chinese.isEmpty{Text(p.chinese).font(.subheadline)}}.foregroundStyle(.white).shadow(color:.black,radius:3).padding(8).padding(.bottom,p.fullscreen ? 170:0).allowsHitTesting(false)}}
+ var body:some View {GeometryReader{g in
+  if p.fullscreen && p.hasVideo {ZStack(alignment:.bottom){video.frame(width:g.size.width,height:g.size.height);VideoSurface(web:p.controls).frame(height:170)}}
+  else {VStack(spacing:0){if p.hasVideo{video.frame(height:min(g.size.width*9/16,g.size.height*0.52))};VideoSurface(web:p.controls)}}
+ }.background(Color(red:0.06,green:0.07,blue:0.09)).statusBarHidden(p.fullscreen)}
 }
 @available(iOS 18.0,*) struct TranslatedPlayer:View {
  @ObservedObject var p:Player
