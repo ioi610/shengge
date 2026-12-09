@@ -32,3 +32,5 @@ python3 android/sign-release.py app-release-unsigned.apk --apksigner /path/to/li
 首次执行在本机 `~/.config/shengge/android-signing/` 创建专用 PKCS12 签名和密码文件，后续必须复用同一套。此目录不在仓库内，应由所有者另外加密备份，不上传公开仓库。该脚本只用文件参数传递密码，不把密码写进命令行或日志。不得把 CI 每次生成的临时 debug 签名当作正式升级身份。
 
 CI 会在 Android 35 x86_64 模拟器安装 Debug 包、检查合集重开恢复，并让实际 JNI 模型转写测试日语音频。该音频仅在测试 APK 中，正式应用不含示例。模拟器结果不代表手机真实网站音轨采集、性能或所有句子的识别精度。
+
+`test-release.sh` 可对既有 Release APK 和测试 APK 执行相同原生检查，CI 会用显式的一次性证书签署二者、安装到模拟器并核对两项测试通过。该证书不用于分发，也不会随下载包提供。
