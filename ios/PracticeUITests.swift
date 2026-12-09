@@ -14,14 +14,17 @@ final class PracticeUITests:XCTestCase {
   XCTAssertFalse(app.buttons["播放咖啡馆示例"].exists)
  }
 
- func testVideoSoundCaptionsShadowAndCue(){
+ func testVideoSoundCaptionsShadowAndCue(){verifyVideoPractice(watchFirst:true)}
+ func testFirstActionShadowSoundAndCue(){verifyVideoPractice(watchFirst:false)}
+ private func verifyVideoPractice(watchFirst:Bool){
   let app=XCUIApplication();app.launchEnvironment["SHENGGE_QA_VIDEO"]="1";app.launch()
-  let link=app.webViews.textFields["粘贴视频链接"];XCTAssertTrue(link.waitForExistence(timeout:20));link.tap();link.typeText("https://www.youtube.com/watch?v=SGiosvideo1")
+  let link=app.webViews.textFields["粘贴视频链接"];XCTAssertTrue(link.waitForExistence(timeout:20));link.tap();link.typeText(watchFirst ? "https://www.youtube.com/watch?v=SGiosvideo1":"https://www.youtube.com/watch?v=SGioscold01")
   app.webViews.buttons["打开视频"].tap()
   let shadow=app.webViews.buttons["跟读"];XCTAssertTrue(shadow.waitForExistence(timeout:20))
   let ready=NSPredicate(format:"enabled == true");expectation(for:ready,evaluatedWith:shadow);waitForExpectations(timeout:20)
   // Verify ordinary playback before asking the native player to seek a sentence.
   // Mobile WebKit may defer decoding a preload-only file until its first play.
+  if watchFirst {
   app.webViews.buttons["播放或暂停"].tap()
   let sound=app.staticTexts["qa-video-audit"]
   let audible=NSPredicate { _,_ in
@@ -30,6 +33,7 @@ final class PracticeUITests:XCTestCase {
   }
   expectation(for:audible,evaluatedWith:sound);waitForExpectations(timeout:20)
   app.webViews.buttons["播放或暂停"].tap()
+  }
   shadow.tap()
   let caption=app.staticTexts["original-caption"]
   let text=NSPredicate(format:"label CONTAINS %@","今日は");expectation(for:text,evaluatedWith:caption);waitForExpectations(timeout:15)
