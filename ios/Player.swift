@@ -64,7 +64,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
   #endif
   let raw=try await web.callAsyncJavaScript("return await globalThis.shenggeMedia(command)",arguments:["command":command],in:nil,contentWorld:.defaultClient)
   #if DEBUG
-  if qaFixture != nil,let diagnostics=try? await web.evaluateJavaScript("JSON.stringify({time:document.querySelector('video').currentTime,paused:document.querySelector('video').paused,width:document.querySelector('video').videoWidth,audioPeak:window.qaAudioPeak||0,events:window.qaEvents||[]})") {qaAudit=diagnostics as? String ?? "";qaLog(qaAudit)}
+  if qaFixture != nil,let diagnostics=try? await web.evaluateJavaScript("JSON.stringify({time:document.querySelector('video').currentTime,paused:document.querySelector('video').paused,width:document.querySelector('video').videoWidth,audioPeak:window.qaAudioPeak||0,audioContext:window.qaAudioContext?.state,readyState:document.querySelector('video').readyState,seeking:document.querySelector('video').seeking,events:window.qaEvents||[]})") {qaAudit=diagnostics as? String ?? "";qaLog(qaAudit)}
   #endif
   guard g==generation else{throw CancellationError()}
   if let state=raw as? [String:Any]{position=state["position"] as? Double ?? position;siteLanguage=state["language"] as? String ?? siteLanguage}
@@ -103,7 +103,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
    default:throw Failure("无效操作")
   }}catch{
   #if DEBUG
-  qaLog("ERROR " + op + " " + error.localizedDescription)
+  qaLog("ERROR " + op + " " + String(describing:(error as NSError).userInfo))
   #endif
   if op=="recognition-start"{stopSpeech()};reply(id,nil,error.localizedDescription)}}
  }

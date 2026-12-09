@@ -43,7 +43,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
  private void executeMedia(JSONObject data,MediaResult callback){int g=generation;
   // evaluateJavascript does not await promises. Poll a private, per-request result slot.
   String slot="__sg_native_"+java.util.UUID.randomUUID().toString().replace("-","");
-  video.evaluateJavascript("globalThis.shenggeMedia("+data+").then(value=>globalThis['"+slot+"']={value},e=>globalThis['"+slot+"']={error:String(e.message||e)})",null);
+  video.evaluateJavascript("Promise.resolve().then(()=>typeof globalThis.shenggeMedia==='function'?globalThis.shenggeMedia("+data+"):{ready:false}).then(value=>globalThis['"+slot+"']={value},e=>globalThis['"+slot+"']={error:String(e.message||e)})",null);
   pollResult(slot,g,SystemClock.elapsedRealtime(),callback);
  }
  private void pollResult(String slot,int g,long start,MediaResult callback){if(g!=generation){callback.done(null,"视频已切换");return;}if(SystemClock.elapsedRealtime()-start>20000){callback.done(null,"播放器操作超时");return;}

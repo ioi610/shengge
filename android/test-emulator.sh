@@ -3,13 +3,19 @@ set -euo pipefail
 capture() {
   result=$?
   mkdir -p app/build/reports/device
-  adb pull /sdcard/Android/data/app.shengge.mobile/files/android-home.png app/build/reports/device/ >/dev/null 2>&1 || true
-  adb shell screencap -p /sdcard/shengge-qa.png >/dev/null 2>&1 || true
-  adb pull /sdcard/shengge-qa.png app/build/reports/device/ >/dev/null 2>&1 || true
-  adb logcat -d -s AndroidRuntime Shengge-ASR > app/build/reports/device/logcat.txt || true
+  timeout 15s adb pull /sdcard/Android/data/app.shengge.mobile/files/android-home.png app/build/reports/device/ >/dev/null 2>&1 || true
+  timeout 15s adb shell screencap -p /sdcard/shengge-qa.png >/dev/null 2>&1 || true
+  timeout 15s adb pull /sdcard/shengge-qa.png app/build/reports/device/ >/dev/null 2>&1 || true
+  timeout 15s adb logcat -d > app/build/reports/device/logcat.txt || true
+  if [[ -n "${logcat_pid:-}" ]]; then kill "$logcat_pid" 2>/dev/null || true; fi
   exit "$result"
 }
 trap capture EXIT
+# Preserve diagnostics even if the emulator exits during capture/decoding.
+mkdir -p app/build/reports/device
+adb logcat -c
+adb logcat > app/build/reports/device/live-logcat.txt 2>&1 &
+logcat_pid=$!
 ./gradlew --no-daemon connectedDebugAndroidTest
 
 # Exercise the optimized Release binary with a disposable CI-only key.
