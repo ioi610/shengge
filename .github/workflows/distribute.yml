@@ -10,6 +10,7 @@ env:
   GH_TOKEN: ${{ github.token }}
 jobs:
   mac:
+    if: ${{ inputs.tag != 'preview-0.5.0.1' }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -34,6 +35,7 @@ jobs:
           node desktop/portable/smoke.cjs "$HOME/Applications/声格.app" "$RUNNER_TEMP/sg-smoke" "$runtime"
       - run: gh release upload "$TAG" release/Shengge-macOS-arm64-source.zip --clobber
   desktop:
+    if: ${{ inputs.tag != 'preview-0.5.0.1' }}
     strategy:
       fail-fast: false
       matrix:
@@ -80,5 +82,31 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" sh -ec 'openbox >/tmp/shengge-wm.log 2>&1 & exec node desktop/portable/smoke.cjs /opt/shengge "$RUNNER_TEMP/sg-smoke"'
           gh release upload "$TAG" release/*.deb --clobber
   extension:
+    if: ${{ inputs.tag != 'preview-0.5.0.1' }}
     uses: ./.github/workflows/extension.yml
     with: {tag: '${{ inputs.tag }}'}
+  candidate-assets:
+    if: ${{ inputs.tag == 'preview-0.5.0.1' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require validated source and draft release
+        run: |
+          test "$(gh run view 48236136360 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 48236136360 --json headSha --jq .headSha)" = 38ae0b2220d57a261b9e82dfc804d002f8065060
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+      - name: Copy tested installers to the draft
+        run: |
+          gh run download 48236136360 -n desktop-Windows-candidate -D candidate/windows
+          gh run download 48236136360 -n desktop-Linux-candidate -D candidate/linux
+          gh release upload "$TAG" candidate/windows/release/Shengge-Windows-x64-Setup.exe candidate/linux/release/shengge_0.5.0_amd64.deb
+          python3 - <<'PYTHON'
+          import pathlib,hashlib,json
+          rows=[]
+          for p in pathlib.Path('candidate').rglob('*'):
+              if p.suffix in ('.exe','.deb'):
+                  rows.append({'file':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'source':'38ae0b2220d57a261b9e82dfc804d002f8065060'})
+          pathlib.Path('desktop-checksums.json').write_text(json.dumps(rows,indent=2)+'\n')
+          PYTHON
+          gh release upload "$TAG" desktop-checksums.json
