@@ -9,6 +9,7 @@ public final class CaptureService extends Service {
  public int onStartCommand(Intent intent,int flags,int startId){
   if(intent==null){stopSelf();return START_NOT_STICKY;}
   if(active)return START_NOT_STICKY;
+  if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){fail(intent.getStringExtra("key"),"音轨采集授权已撤销，请重新授权");return START_NOT_STICKY;}
   var nm=getSystemService(NotificationManager.class);nm.createNotificationChannel(new NotificationChannel("recognition","视频字幕识别",NotificationManager.IMPORTANCE_LOW));
   startForeground(1,new Notification.Builder(this,"recognition").setContentTitle("声格正在识别视频对白").setContentText("只采集声格内的播放音轨").setSmallIcon(android.R.drawable.ic_media_play).build(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
   String key=intent.getStringExtra("key"),language=intent.getStringExtra("language");
@@ -18,7 +19,7 @@ public final class CaptureService extends Service {
    var config=new AudioPlaybackCaptureConfiguration.Builder(projection).addMatchingUid(android.os.Process.myUid()).addMatchingUsage(AudioAttributes.USAGE_MEDIA).build();
    audio=new AudioRecord.Builder().setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(16000).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build()).setBufferSizeInBytes(64000).setAudioPlaybackCaptureConfig(config).build();
    active=true;worker=new Thread(()->capture(key,language),"Shengge-ASR");worker.start();
-  }catch(Exception e){fail(key,e.getMessage());}
+  }catch(SecurityException e){fail(key,"音轨采集授权已撤销，请重新授权");}catch(Exception e){fail(key,e.getMessage());}
   return START_NOT_STICKY;
  }
  private void capture(String key,String language){long model=0;try{
@@ -41,7 +42,7 @@ public final class CaptureService extends Service {
     l.lines(key,rows);samples.clear();speech=false;silence=0;silentSince=System.currentTimeMillis();if(active){audio.startRecording();l.resumeAfterDecode();}
    }
   }
- }catch(Exception e){if(active)fail(key,e.getMessage());}finally{Whisper.close(model);if(audio!=null){try{audio.stop();}catch(Exception ignored){}audio.release();audio=null;}stopSelf();}}
+ }catch(SecurityException e){if(active)fail(key,"音轨采集授权已撤销，请重新授权");}catch(Exception e){if(active)fail(key,e.getMessage());}finally{Whisper.close(model);if(audio!=null){try{audio.stop();}catch(Exception ignored){}audio.release();audio=null;}stopSelf();}}
  private void fail(String key,String message){if(listener!=null)listener.error(key,message);stopSelf();}
  public void onDestroy(){ready=false;active=false;if(projection!=null){projection.stop();projection=null;}super.onDestroy();}
 }

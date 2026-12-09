@@ -8,6 +8,7 @@ import Speech
     private var session=UUID()
     private var rotate:Timer?
     private var pending:Line?
+    private var settle:Timer?
     private var deliver:((Line)->Void)?
     private var recorder:RPScreenRecorder?
     func start(locale:String,position:@escaping ()->Double,onLine:@escaping(Line)->Void,onError:@escaping(String)->Void) async throws {
@@ -27,7 +28,14 @@ import Speech
             if let line=pending {onLine(line);pending=nil}
             task?.cancel();request?.endAudio()
             let audio=SFSpeechAudioBufferRecognitionRequest();audio.requiresOnDeviceRecognition=true;audio.shouldReportPartialResults=true
-            request=audio;packetOrigin=nil;var emitted=0
+            request=audio;packetOrigin=nil;var emitted=0,pendingEnd=0
+            var changedAt=Date()
+            settle?.invalidate()
+            settle=Timer.scheduledTimer(withTimeInterval:0.2,repeats:true){[weak self] _ in Task{@MainActor in
+                guard let self,self.session==id,self.request===audio,let line=self.pending,
+                      Date().timeIntervalSince(changedAt)>=0.7,position()>=line.endMs+500 else{return}
+                onLine(line);emitted=max(emitted,pendingEnd);self.pending=nil
+            }}
             task=recognizer.recognitionTask(with:audio){[weak self] result,error in
                 Task { @MainActor in
                     guard let self,self.session==id,self.request===audio else{return}
@@ -42,7 +50,8 @@ import Speech
                             guard begin<=last,last<=snippet.length else{continue}
                             let text=snippet.substring(with:NSRange(location:begin,length:last-begin))
                             let line=Line(startMs:origin+parts[first].timestamp*1000,endMs:origin+end*1000,text:text)
-                            self.pending=line
+                            if self.pending?.text != line.text || self.pending?.endMs != line.endMs {changedAt=Date()}
+                            self.pending=line;pendingEnd=next
                             if boundary || result.isFinal && next==parts.count {onLine(line);emitted=next;first=next;self.pending=nil}
                         }
                     }
@@ -67,7 +76,7 @@ import Speech
     }
     func stop(){
         if let line=pending {deliver?(line)};pending=nil;deliver=nil
-        session=UUID();rotate?.invalidate();rotate=nil;task?.cancel();task=nil;request?.endAudio();request=nil
+        session=UUID();settle?.invalidate();settle=nil;rotate?.invalidate();rotate=nil;task?.cancel();task=nil;request?.endAudio();request=nil
         if let recorder=recorder,recorder.isRecording{recorder.stopCapture{_ in}};recorder=nil
     }
 }

@@ -244,6 +244,7 @@
   var caption = "";
   var busy = false;
   var input = (id) => $(id);
+  var discoveryKeys = /* @__PURE__ */ new Set();
   var language = () => $("language").value;
   function note(e) {
     $("note").textContent = e instanceof Error ? e.message : String(e ?? "");
@@ -325,12 +326,14 @@
     recognizing = false;
     await call("recognition-stop", { retain: !release });
   }
-  async function discover() {
+  async function discover(afterLast = false) {
     if (!session) return;
+    discoveryKeys = new Set(afterLast ? session.record.lines.map((l) => l.startMs) : []);
     session.phase = "discovering";
     run = "";
     gap = 0;
     await media("stop");
+    if (afterLast) await media("seek", { from: session.record.lines.at(-1).endMs });
     recognizing = true;
     await call("recognition-start", { language: language(), key: session.record.videoKey });
     const s = await media("status");
@@ -370,9 +373,10 @@
   async function advance() {
     const s = session;
     if (s.next()) await play();
+    else if (s.mode === "shadow" && duration > s.record.lines.at(-1).endMs + 300) await discover(true);
     else {
       s.phase = "idle";
-      note(s.mode === "cue" ? "\u672C\u8F6E\u63A5\u8BDD\u5B8C\u6210" : "\u5DF2\u5230\u6700\u540E\u4E00\u53E5\uFF0C\u7EE7\u7EED\u8BC6\u522B\u53EF\u6DFB\u52A0\u5BF9\u767D");
+      note(s.mode === "cue" ? "\u672C\u8F6E\u63A5\u8BDD\u5B8C\u6210" : "\u5DF2\u5230\u6700\u540E\u4E00\u53E5");
     }
   }
   function render() {
@@ -593,9 +597,10 @@
       if (gap && Date.now() >= gap) {
         gap = 0;
         if (s.afterGap()) await play();
+        else if (duration > s.record.lines.at(-1).endMs + 300) await discover(true);
         else {
           s.phase = "idle";
-          note("\u5DF2\u638C\u63E1\u5F53\u524D\u5BF9\u767D\uFF0C\u53EF\u7EE7\u7EED\u8BC6\u522B\u6216\u8FDB\u5165\u63A5\u8BDD");
+          note("\u5DF2\u638C\u63E1\u5F53\u524D\u5BF9\u767D\uFF0C\u53EF\u8FDB\u5165\u63A5\u8BDD");
           render();
         }
       }
@@ -610,6 +615,13 @@
           }).catch((e) => {
             if (g === generation && input("translation").checked) note(e);
           });
+        }
+      }
+      if (before !== s.record.lines.length && s.mode === "shadow" && s.phase === "discovering") {
+        const next = s.record.lines.findIndex((l) => !discoveryKeys.has(l.startMs));
+        if (next >= 0) {
+          s.record.current = next;
+          await play();
         }
       }
       if (before !== s.record.lines.length || ready !== wasReady) render();
@@ -645,8 +657,13 @@
     if (event.type === "lines") {
       session.addLines(event.lines, duration || Infinity);
       void save().catch(note);
-      if (session.mode === "shadow" && session.phase === "discovering" && session.line) void play().catch(note);
-      else if (recognizing && session.mode === "watch") void media("status").then((s) => s.paused ? media("toggle") : null).catch(note);
+      if (session.mode === "shadow" && session.phase === "discovering") {
+        const next = session.record.lines.findIndex((l) => !discoveryKeys.has(l.startMs));
+        if (next >= 0) {
+          session.record.current = next;
+          void play().catch(note);
+        }
+      } else if (recognizing && session.mode === "watch") void media("status").then((s) => s.paused ? media("toggle") : null).catch(note);
       render();
     }
   };
