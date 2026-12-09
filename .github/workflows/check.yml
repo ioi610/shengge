@@ -17,6 +17,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Check and package
+        shell: bash
         run: npm run package 2>&1 | tee "$RUNNER_TEMP/shengge-check.log"
       - name: Explain check failures
         if: failure()

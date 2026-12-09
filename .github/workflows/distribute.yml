@@ -5,11 +5,13 @@ on:
       tag: {description: Existing draft release tag, required: true}
 permissions:
   contents: write
+  actions: read
 env:
   TAG: ${{ inputs.tag }}
   GH_TOKEN: ${{ github.token }}
 jobs:
   mac:
+    if: ${{ inputs.tag != 'preview-0.5.0.1' }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -34,6 +36,7 @@ jobs:
           node desktop/portable/smoke.cjs "$HOME/Applications/声格.app" "$RUNNER_TEMP/sg-smoke" "$runtime"
       - run: gh release upload "$TAG" release/Shengge-macOS-arm64-source.zip --clobber
   desktop:
+    if: ${{ inputs.tag != 'preview-0.5.0.1' }}
     strategy:
       fail-fast: false
       matrix:
@@ -80,5 +83,67 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" sh -ec 'openbox >/tmp/shengge-wm.log 2>&1 & exec node desktop/portable/smoke.cjs /opt/shengge "$RUNNER_TEMP/sg-smoke"'
           gh release upload "$TAG" release/*.deb --clobber
   extension:
+    if: ${{ inputs.tag != 'preview-0.5.0.1' }}
     uses: ./.github/workflows/extension.yml
     with: {tag: '${{ inputs.tag }}'}
+  candidate-android-release:
+    if: ${{ inputs.tag == 'preview-0.5.0.1' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools build-tools;36.0.0'}
+      - name: Reuse the exact candidate APKs
+        run: |
+          test "$(gh run view 48236136360 --json headSha --jq .headSha)" = 38ae0b2220d57a261b9e82dfc804d002f8065060
+          gh run download 48236136360 -n Android-candidate -D candidate/android
+          sudo chmod a+rw /dev/kvm
+      - name: Install Release and test persistence plus native Japanese recognition
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          script: bash android/test-release.sh candidate/android/outputs/apk/release/app-release-unsigned.apk candidate/android/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-release-verification
+          path: app/build/reports/device/
+  candidate-assets:
+    needs: candidate-android-release
+    if: ${{ inputs.tag == 'preview-0.5.0.1' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require validated source and draft release
+        run: |
+          gh run view 48236136360 --json jobs --jq '.jobs' > jobs.json
+          python3 - <<'PYTHON'
+          import json
+          jobs={j['name']:j['conclusion'] for j in json.load(open('jobs.json'))}
+          for name in ['shared','desktop (windows-2022)','desktop (ubuntu-22.04)','ios']:
+              assert jobs.get(name)=='success', (name,jobs)
+          PYTHON
+          test "$(gh run view 48236136360 --json headSha --jq .headSha)" = 38ae0b2220d57a261b9e82dfc804d002f8065060
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+      - name: Copy tested installers to the draft
+        run: |
+          gh run download 48236136360 -n desktop-Windows-candidate -D candidate/windows
+          gh run download 48236136360 -n desktop-Linux-candidate -D candidate/linux
+          gh release upload "$TAG" candidate/windows/release/Shengge-Windows-x64-Setup.exe candidate/linux/release/shengge_0.5.0_amd64.deb
+          python3 - <<'PYTHON'
+          import pathlib,hashlib,json
+          rows=[]
+          for p in pathlib.Path('candidate').rglob('*'):
+              if p.suffix in ('.exe','.deb'):
+                  rows.append({'file':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'source':'38ae0b2220d57a261b9e82dfc804d002f8065060'})
+          pathlib.Path('desktop-checksums.json').write_text(json.dumps(rows,indent=2)+'\n')
+          PYTHON
+          gh release upload "$TAG" desktop-checksums.json

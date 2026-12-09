@@ -1,6 +1,536 @@
-"use strict";(()=>{function k(i){return i.closest?.("#movie_player,.bpx-player-video-area,.bilibili-player-video-area")??i.parentElement??i}var y=class extends EventTarget{constructor(t,r,n){super();this.video=t;this.valid=r;this.ownsPlayback=n;this.target=t.ownerDocument?.defaultView??t,this.target.addEventListener("ended",this.ended,{capture:!0})}target;ended=t=>{t.target!==this.video||!this.valid()||(this.ownsPlayback()&&t.stopImmediatePropagation(),this.dispatchEvent(new Event("ended")))};dispose(){this.target.removeEventListener("ended",this.ended,{capture:!0})}};var M=class{observed=[];shortStart;rememberShortStart(e,t,r,n){if(!e||![t,r,n].every(Number.isFinite)||t<n||t-n>150||r-t<1e3||r-t>2400)return!1;for(let a=1;a<e.length;a++){let s=e.end(a-1)*1e3,o=e.start(a)*1e3;if(!(o<=s||o-s>1e3||Math.abs(o-r)>20||s-t<300||s-t>1600||n<e.start(a-1)*1e3))return this.shortStart?.start===n&&this.shortStart.next===o?!1:(this.shortStart={start:n,end:s,next:o},!0)}return!1}replayStart(e,t,r){let n=this.shortStart;if(!e||!n||n.start!==t||n.next>=r)return t;for(let a=1;a<e.length;a++)if(Math.abs(e.start(a)*1e3-n.next)<=20&&Math.abs(e.end(a-1)*1e3-n.end)<=20)return Math.max(e.start(a-1)*1e3,0,t-1600);return t}gap(e,t,r){if(!(!e||![t,r].every(Number.isFinite)||r<=t||r-t>1500))for(let n=1;n<e.length;n++){let a=e.end(n-1)*1e3,s=e.start(n)*1e3;if(s>a&&s-a<=1e3&&Math.abs(r-s)<=20&&t>=a-800&&t<=a+20&&(r-t<=1e3||a-t<=600))return{from:t,to:r,end:a,next:s}}}observe(e,t,r){let n=this.gap(e,t,r);n&&(this.observed.some(a=>Math.abs(a.next-n.next)<=20)||(this.observed.push(n),this.observed.length>16&&this.observed.shift()))}matches(e,t,r){let n=this.gap(e,t,r);if(!n)return!1;let a=this.shortStart;return a&&Math.abs(a.end-n.end)<=20&&Math.abs(a.next-n.next)<=20&&t>=a.start+400&&t>=n.end-600?(this.observe(e,t,r),!0):this.observed.some(s=>{if(Math.abs(s.to-r)>20||Math.abs(s.end-n.end)>20||Math.abs(s.next-n.next)>20)return!1;let o=s.from-t;return o>=-200&&o<=Math.max(200,Math.min(600,n.next-n.end))})}};var d=class extends Error{constructor(t,r=t){super(r);this.code=t}},C=()=>crypto.randomUUID();function _(i){let e;try{e=new URL(i.trim())}catch{throw new d("INVALID_URL")}if(!["https:","http:"].includes(e.protocol)||e.username||e.password)throw new d("INVALID_URL");let t=e.hostname.toLowerCase();if(["bilibili.com","www.bilibili.com","m.bilibili.com"].includes(t)){let n=e.pathname.replace(/^\/(?:zh-Hans|zh-Hant|en)(?=\/(?:video|bangumi)\/)/i,""),a=n.match(/^\/bangumi\/play\/(ep[1-9]\d*)\/?$/);if(a){let m=a[1];return{videoKey:`bilibili:${m}`,id:m,url:`https://www.bilibili.com/bangumi/play/${m}`,platform:"bilibili",route:"original"}}let s=n.match(/^\/video\/(BV[a-zA-Z0-9]{10}|av[1-9]\d*)\/?$/),o=e.searchParams.get("p")??"1";if(!s||!/^([1-9]\d*)$/.test(o)||!Number.isSafeInteger(Number(o))||e.searchParams.getAll("p").length>1)throw new d("INVALID_URL");let l=s[1],u=Number(o);return{videoKey:`bilibili:${l}:p${u}`,id:l,url:`https://www.bilibili.com/video/${l}/${u===1?"":`?p=${u}`}`,platform:"bilibili",route:"original"}}let r=null;if(t==="youtu.be")r=e.pathname.slice(1).split("/")[0];else if(["youtube.com","www.youtube.com","m.youtube.com"].includes(t))r=e.pathname==="/watch"?e.searchParams.get("v"):e.pathname.match(/^\/(?:shorts|embed)\/([^/]+)\/?$/)?.[1]??null;else throw new d("UNSUPPORTED_SOURCE");if(!r||!/^[a-zA-Z0-9_-]{11}$/.test(r))throw new d("INVALID_URL");return{videoKey:`youtube:${r}`,id:r,url:`https://www.youtube.com/watch?v=${r}`,platform:"youtube",route:"original"}}var w=new WeakMap,x=class{constructor(e,t,r=[],n=()=>!0){this.video=e;this.videoKey=t;this.cues=r;this.validate=n;this.durationAtConnect=e.duration*1e3,this.formal=!t.startsWith("demo:"),this.identity=e.currentSrc,this.rates=this.formal?Array.from(new Set([1,e.playbackRate])):[.5,.75,1,1.25,1.5],this.cueSafe=!0,w.set(e,this),this.mediaEnd=new y(e,()=>this.valid,()=>this.formal&&this.playbackOwned)}controlled=0;cueMask;disposed=!1;playbackOwned=!1;nativeGaps=new M;mediaEnd;durationAtConnect;pendingSeek;formal;identity;rates;cueSafe;get duration(){return Math.round(this.video.duration*1e3)}get position(){return this.video.currentTime*1e3}get valid(){return!this.disposed&&w.get(this.video)===this&&this.video.isConnected&&this.validate()&&(!this.formal||this.video.currentSrc===this.identity&&Number.isFinite(this.duration)&&Math.abs(this.duration-this.durationAtConnect)<1e3)}get ad(){return this.formal&&!!document.querySelector(".ad-showing,.ad-interrupting")}get seekingControlled(){return!!this.pendingSeek||Date.now()<this.controlled}rememberNativeGap(e,t){this.formal&&this.valid&&this.nativeGaps.observe(this.video.buffered,e,t)}isKnownNativeGap(e,t){return this.formal&&this.valid&&this.nativeGaps.matches(this.video.buffered,e,t)}rememberShortReplayStart(e,t,r){return this.formal&&this.valid&&this.nativeGaps.rememberShortStart(this.video.buffered,e,t,r)}replayDecodeStart(e,t){return this.formal&&this.valid?this.nativeGaps.replayStart(this.video.buffered,e,t):e}pause(){w.get(this.video)===this&&this.video.pause()}async play(){if(!this.valid||this.ad)throw new d("CAPABILITY_LOST");if(this.playbackOwned=!0,await this.video.play(),!this.valid)throw this.pause(),new d("CAPABILITY_LOST")}setCueHidden(e){if(!e){if(this.cueMask){let{element:s,prior:o,style:l}=this.cueMask;o===null?s.removeAttribute("data-shengge-cue-mask"):s.setAttribute("data-shengge-cue-mask",o),l.remove(),this.cueMask=void 0}return}if(this.cueMask||w.get(this.video)!==this)return;let t=k(this.video),r=document.createElement("style"),n="sg-"+Math.random().toString(36).slice(2),a=t===this.video?`[data-shengge-cue-mask="${n}"]`:`[data-shengge-cue-mask="${n}"] > :not(#shengge-panel)`;r.textContent=`${a},${a} *{visibility:hidden!important;pointer-events:none!important}`,this.cueMask={element:t,prior:t.getAttribute("data-shengge-cue-mask"),style:r},t.setAttribute("data-shengge-cue-mask",n),(t.getRootNode()instanceof ShadowRoot?t.getRootNode():document.head).appendChild(r)}cancelSeek(){this.pendingSeek?.()}async seek(e){if(this.cancelSeek(),!Number.isFinite(e)||!Number.isFinite(this.duration)||e<0||e>this.duration)throw new d("INVALID_INTERVAL");if(!this.valid||this.ad)throw new d("CAPABILITY_LOST");this.pause();let t=Date.now(),r=Math.round(this.position);console.debug("[\u58F0\u683C\u5B9A\u4F4D\u8BCA\u65AD]",JSON.stringify({event:"start",at:t,from:r,target:Math.round(e)})),await new Promise((n,a)=>{let s=!1,o=v=>{s||(s=!0,clearTimeout(g),clearInterval(c),this.video.removeEventListener("seeked",m),this.video.removeEventListener("error",u),this.video.removeEventListener("emptied",u),this.pendingSeek===l&&(this.pendingSeek=void 0),this.controlled=v?0:Date.now()+80,console.debug("[\u58F0\u683C\u5B9A\u4F4D\u8BCA\u65AD]",JSON.stringify({event:"finish",at:Date.now(),elapsedMs:Date.now()-t,from:r,target:Math.round(e),position:Math.round(this.position),error:v?.code})),v?a(v):n())},l=()=>o(new d("OPERATION_CANCELLED")),u=()=>o(new d("CAPABILITY_LOST")),m=()=>{if(!this.valid||this.ad){u();return}this.video.seeking||o(Math.abs(this.position-e)>150?new d("SEEK_TIMEOUT"):void 0)},c=setInterval(()=>{if(!this.valid||this.ad){u();return}!this.video.seeking&&this.video.readyState>=2&&Math.abs(this.position-e)<=150&&o()},100),g=setTimeout(()=>o(new d("SEEK_TIMEOUT")),15e3);if(this.pendingSeek=l,this.video.addEventListener("seeked",m),this.video.addEventListener("error",u),this.video.addEventListener("emptied",u),Math.abs(this.position-e)<30&&!this.video.seeking){m();return}try{this.video.currentTime=e/1e3}catch{u()}})}setRate(e){if(!this.valid)throw new d("CAPABILITY_LOST");if(!this.rates.includes(e))throw new d("INVALID_REQUEST");this.video.playbackRate=e}dispose(){this.setCueHidden(!1),this.disposed=!0,this.mediaEnd.dispose(),this.cancelSeek(),this.pause()}};var R={japanese:"ja",english:"en",chinese:"zh",korean:"ko",spanish:"es",french:"fr",german:"de",italian:"it",portuguese:"pt",russian:"ru",arabic:"ar",hindi:"hi"},F=new Intl.DisplayNames(["en"],{type:"language"});for(let i of"af am ar as az ba be bg bn bo br bs ca cs cy da de el en es et eu fa fi fo fr gl gu ha he hi hr ht hu hy id is it ja jw ka kk km kn ko la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne nl nn no oc pa pl ps pt ro ru sa sd si sk sl sn so sq sr su sv sw ta te tg th tk tl tr tt uk ur uz vi yi yo zh yue".split(" ")){let e=F.of(i)?.toLowerCase();e&&(R[e]=i)}function S(i){let e=i?.toLowerCase();return e&&e!=="auto"?R[e]??(/^[a-z]{2,3}$/.test(e)?e:void 0):void 0}function D(i){return!["subtitles","captions"].includes(i.kind)||!i.cues?[]:Array.from(i.cues).filter(e=>Number.isFinite(e.startTime)&&Number.isFinite(e.endTime)&&e.startTime>=0&&e.endTime>e.startTime&&typeof e.text=="string"&&e.text.trim().length>0).map(e=>({id:C(),revision:1,startMs:Math.round(e.startTime*1e3),endMs:Math.round(e.endTime*1e3),text:e.text,language:S(i.language?.split("-")[0]),source:"platform"})).filter(e=>e.endMs>e.startMs).sort((e,t)=>e.startMs-t.startMs||e.endMs-t.endMs)}async function A(i,e){let t=await fetch(i,{credentials:i.host==="api.bilibili.com"?"include":"omit",signal:e});if(!t.ok)throw new Error("\u5B57\u5E55\u6682\u4E0D\u53EF\u7528");return t.json()}async function O(i,e){if(!i.subtitle_url)return[];let t=new URL(i.subtitle_url,location.href);if(t.protocol!=="https:"||!/(^|\.)(bilibili\.com|hdslb\.com|bilivideo\.com|biliimg\.com)$/.test(t.hostname))return[];let r=await A(t,e);return Array.isArray(r.body)?r.body.slice(0,5e3).filter(n=>Number.isFinite(n.from)&&Number.isFinite(n.to)&&n.to>n.from&&n.from>=0&&typeof n.content=="string").map(n=>({startMs:Math.round(n.from*1e3),endMs:Math.round(n.to*1e3),text:n.content.trim(),language:S(i.lan?.replace(/^ai-/i,"").split("-")[0])})):[]}async function P(i,e){let t=i.match(/^bilibili:(BV[a-zA-Z0-9]{10}|av\d+):p(\d+)$/);if(!t)return[];let r=new URL("https://api.bilibili.com/x/web-interface/view");r.searchParams.set(t[1].startsWith("av")?"aid":"bvid",t[1].replace(/^av/,""));let n=(await A(r,e)).data,a=n?.pages?.find(c=>c.page===Number(t[2]))?.cid;if(!a)return[];let s=new URL("https://api.bilibili.com/x/player/v2");s.searchParams.set("aid",String(n.aid)),s.searchParams.set("cid",String(a));let o=(await A(s,e)).data?.subtitle?.subtitles??[],l=o.find(c=>/^(ja|jp)/i.test(c.lan??""))??o.find(c=>!/^(?:ai-)?zh/i.test(c.lan??""))??o[0];if(!l)return[];let u=await O(l,e),m=o.find(c=>c!==l&&/^(?:ai-)?zh/i.test(c.lan??""));if(m){let c=new Map((await O(m,e).catch(()=>[])).map(g=>[g.startMs+"-"+g.endMs,g.text]));for(let g of u)g.chineseText=c.get(g.startMs+"-"+g.endMs)}return u}var T="",N=[],U;function z(i){if(i===T)return;T=i,N=[],U?.abort();let e=U=new AbortController,t=setTimeout(()=>e.abort(),1e4);P(i,e.signal).then(r=>{T===i&&(N=r)}).catch(()=>{}).finally(()=>clearTimeout(t))}var p,f=0,E={run:"",state:"idle"},I=0,L,b=!0,V=document.createElement("style");V.textContent=`
+"use strict";
+(() => {
+  // desktop/bilibili-login.ts
+  function dismissBilibiliLoginPrompts(doc = document, win = window) {
+    if (!/^(?:www\.|m\.)?bilibili\.com$/.test(win.location.hostname)) return () => {
+    };
+    let disposed = false, frame = 0, retry, intentUntil = 0;
+    const manual = /* @__PURE__ */ new WeakSet(), attempts = /* @__PURE__ */ new WeakMap();
+    const visible = (element) => !element.hidden && element.getClientRects().length > 0 && win.getComputedStyle(element).display !== "none" && win.getComputedStyle(element).visibility !== "hidden";
+    const check = () => {
+      frame = 0;
+      if (disposed) return;
+      const native = doc.querySelector("#shengge-desktop")?.hasAttribute("data-native");
+      for (const mask of doc.querySelectorAll(".bili-mini-mask")) {
+        if (!visible(mask)) {
+          manual.delete(mask);
+          attempts.delete(mask);
+          continue;
+        }
+        if (native || Date.now() < intentUntil) {
+          manual.add(mask);
+          continue;
+        }
+        if (manual.has(mask)) continue;
+        const close = mask.querySelector(".bili-mini-close-icon");
+        const prior = attempts.get(mask), count = prior?.count ?? 0;
+        if (!close || !visible(close) || count >= 3 || prior && Date.now() - prior.at < 250) continue;
+        attempts.set(mask, { count: count + 1, at: Date.now() });
+        close.click();
+        clearTimeout(retry);
+        retry = setTimeout(schedule, 300);
+      }
+    };
+    const schedule = () => {
+      if (!disposed && !frame) frame = win.requestAnimationFrame(check);
+    };
+    const click = (event) => {
+      if (!event.isTrusted) return;
+      const target = event.composedPath().find((node) => node instanceof Element);
+      if (!target || target.closest(".bili-mini-mask")) return;
+      const control = target.closest('button,a,[role="button"],.header-login-entry') ?? target;
+      const label = (control.getAttribute("aria-label") ?? control.textContent ?? "").trim();
+      if (label.length <= 40 && /登录|登入|log\s*in|sign\s*in/i.test(label)) intentUntil = Date.now() + 1e4;
+    };
+    const observer = new MutationObserver(schedule);
+    observer.observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "data-native"] });
+    doc.addEventListener("click", click, true);
+    schedule();
+    const dispose = () => {
+      disposed = true;
+      observer.disconnect();
+      win.cancelAnimationFrame(frame);
+      clearTimeout(retry);
+      doc.removeEventListener("click", click, true);
+      win.removeEventListener("pagehide", dispose);
+    };
+    win.addEventListener("pagehide", dispose, { once: true });
+    return dispose;
+  }
+
+  // src/core/config.ts
+  var desktopTraining = false;
+
+  // src/playback/site-player.ts
+  function playerSurface(video) {
+    return video.closest?.("#movie_player,.bpx-player-video-area,.bilibili-player-video-area") ?? video.parentElement ?? video;
+  }
+
+  // src/playback/media-end.ts
+  var MediaEnd = class extends EventTarget {
+    constructor(video, valid, ownsPlayback) {
+      super();
+      this.video = video;
+      this.valid = valid;
+      this.ownsPlayback = ownsPlayback;
+      this.target = video.ownerDocument?.defaultView ?? video;
+      this.target.addEventListener("ended", this.ended, { capture: true });
+    }
+    target;
+    ended = (event) => {
+      if (event.target !== this.video || !this.valid()) return;
+      if (this.ownsPlayback()) event.stopImmediatePropagation();
+      this.dispatchEvent(new Event("ended"));
+    };
+    dispose() {
+      this.target.removeEventListener("ended", this.ended, { capture: true });
+    }
+  };
+
+  // src/playback/native-media-gaps.ts
+  var NativeMediaGaps = class {
+    observed = [];
+    shortStart;
+    rememberShortStart(ranges, from, to, start) {
+      if (!ranges || ![from, to, start].every(Number.isFinite) || from < start || from - start > 150 || to - from < 1e3 || to - from > 2400) return false;
+      for (let i = 1; i < ranges.length; i++) {
+        const end = ranges.end(i - 1) * 1e3, next = ranges.start(i) * 1e3;
+        if (next <= end || next - end > 1e3 || Math.abs(next - to) > 20 || end - from < 300 || end - from > 1600 || start < ranges.start(i - 1) * 1e3) continue;
+        if (this.shortStart?.start === start && this.shortStart.next === next) return false;
+        this.shortStart = { start, end, next };
+        return true;
+      }
+      return false;
+    }
+    replayStart(ranges, start, end) {
+      const known = this.shortStart;
+      if (!ranges || !known || known.start !== start || known.next >= end) return start;
+      for (let i = 1; i < ranges.length; i++) if (Math.abs(ranges.start(i) * 1e3 - known.next) <= 20 && Math.abs(ranges.end(i - 1) * 1e3 - known.end) <= 20)
+        return Math.max(ranges.start(i - 1) * 1e3, 0, start - 1600);
+      return start;
+    }
+    gap(ranges, from, to) {
+      if (!ranges || ![from, to].every(Number.isFinite) || to <= from || to - from > 1500) return;
+      for (let i = 1; i < ranges.length; i++) {
+        const end = ranges.end(i - 1) * 1e3, next = ranges.start(i) * 1e3;
+        if (next > end && next - end <= 1e3 && Math.abs(to - next) <= 20 && from >= end - 800 && from <= end + 20 && (to - from <= 1e3 || end - from <= 600)) return { from, to, end, next };
+      }
+    }
+    observe(ranges, from, to) {
+      const gap = this.gap(ranges, from, to);
+      if (!gap) return;
+      if (this.observed.some((old) => Math.abs(old.next - gap.next) <= 20)) return;
+      this.observed.push(gap);
+      if (this.observed.length > 16) this.observed.shift();
+    }
+    matches(ranges, from, to) {
+      const gap = this.gap(ranges, from, to);
+      if (!gap) return false;
+      const early = this.shortStart;
+      if (early && Math.abs(early.end - gap.end) <= 20 && Math.abs(early.next - gap.next) <= 20 && from >= early.start + 400 && from >= gap.end - 600) {
+        this.observe(ranges, from, to);
+        return true;
+      }
+      return this.observed.some((old) => {
+        if (Math.abs(old.to - to) > 20 || Math.abs(old.end - gap.end) > 20 || Math.abs(old.next - gap.next) > 20) return false;
+        const lead = old.from - from;
+        return lead >= -200 && lead <= Math.max(200, Math.min(600, gap.next - gap.end));
+      });
+    }
+  };
+
+  // src/core/domain.ts
+  var AppError = class extends Error {
+    constructor(code, message = code) {
+      super(message);
+      this.code = code;
+    }
+  };
+  var uid = () => crypto.randomUUID();
+  function resolveSource(input) {
+    let u;
+    try {
+      u = new URL(input.trim());
+    } catch {
+      throw new AppError("INVALID_URL");
+    }
+    if (!["https:", "http:"].includes(u.protocol) || u.username || u.password) throw new AppError("INVALID_URL");
+    const host = u.hostname.toLowerCase();
+    if (["bilibili.com", "www.bilibili.com", "m.bilibili.com"].includes(host)) {
+      const pathname = u.pathname.replace(/^\/(?:zh-Hans|zh-Hant|en)(?=\/(?:video|bangumi)\/)/i, "");
+      const episode = pathname.match(/^\/bangumi\/play\/(ep[1-9]\d*)\/?$/);
+      if (episode) {
+        const id3 = episode[1];
+        return { videoKey: `bilibili:${id3}`, id: id3, url: `https://www.bilibili.com/bangumi/play/${id3}`, platform: "bilibili", route: "original" };
+      }
+      const match = pathname.match(/^\/video\/(BV[a-zA-Z0-9]{10}|av[1-9]\d*)\/?$/);
+      const part = u.searchParams.get("p") ?? "1";
+      if (!match || !/^([1-9]\d*)$/.test(part) || !Number.isSafeInteger(Number(part)) || u.searchParams.getAll("p").length > 1) throw new AppError("INVALID_URL");
+      const id2 = match[1], page = Number(part);
+      return { videoKey: `bilibili:${id2}:p${page}`, id: id2, url: `https://www.bilibili.com/video/${id2}/${page === 1 ? "" : `?p=${page}`}`, platform: "bilibili", route: "original" };
+    }
+    let id = null;
+    if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    else if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(host)) id = u.pathname === "/watch" ? u.searchParams.get("v") : u.pathname.match(/^\/(?:shorts|embed)\/([^/]+)\/?$/)?.[1] ?? null;
+    else throw new AppError("UNSUPPORTED_SOURCE");
+    if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) throw new AppError("INVALID_URL");
+    return { videoKey: `youtube:${id}`, id, url: `https://www.youtube.com/watch?v=${id}`, platform: "youtube", route: "original" };
+  }
+
+  // src/playback/player.ts
+  var activeAdapters = /* @__PURE__ */ new WeakMap();
+  var VideoAdapter = class {
+    constructor(video, videoKey, cues = [], validate = () => true) {
+      this.video = video;
+      this.videoKey = videoKey;
+      this.cues = cues;
+      this.validate = validate;
+      this.durationAtConnect = video.duration * 1e3;
+      this.formal = !videoKey.startsWith("demo:");
+      this.identity = video.currentSrc;
+      this.rates = this.formal ? Array.from(/* @__PURE__ */ new Set([1, video.playbackRate])) : [0.5, 0.75, 1, 1.25, 1.5];
+      this.cueSafe = true;
+      activeAdapters.set(video, this);
+      this.mediaEnd = new MediaEnd(video, () => this.valid, () => this.formal && this.playbackOwned);
+    }
+    controlled = 0;
+    cueMask;
+    disposed = false;
+    playbackOwned = false;
+    nativeGaps = new NativeMediaGaps();
+    mediaEnd;
+    durationAtConnect;
+    pendingSeek;
+    formal;
+    identity;
+    rates;
+    cueSafe;
+    get duration() {
+      return Math.round(this.video.duration * 1e3);
+    }
+    get position() {
+      return this.video.currentTime * 1e3;
+    }
+    get valid() {
+      return !this.disposed && activeAdapters.get(this.video) === this && this.video.isConnected && this.validate() && (!this.formal || this.video.currentSrc === this.identity && Number.isFinite(this.duration) && Math.abs(this.duration - this.durationAtConnect) < 1e3);
+    }
+    get ad() {
+      return this.formal && Boolean(document.querySelector(".ad-showing,.ad-interrupting"));
+    }
+    get seekingControlled() {
+      return Boolean(this.pendingSeek) || Date.now() < this.controlled;
+    }
+    rememberNativeGap(from, to) {
+      if (this.formal && this.valid) this.nativeGaps.observe(this.video.buffered, from, to);
+    }
+    isKnownNativeGap(from, to) {
+      return this.formal && this.valid && this.nativeGaps.matches(this.video.buffered, from, to);
+    }
+    rememberShortReplayStart(from, to, start) {
+      return this.formal && this.valid && this.nativeGaps.rememberShortStart(this.video.buffered, from, to, start);
+    }
+    replayDecodeStart(start, end) {
+      return this.formal && this.valid ? this.nativeGaps.replayStart(this.video.buffered, start, end) : start;
+    }
+    pause() {
+      if (activeAdapters.get(this.video) === this) this.video.pause();
+    }
+    async play() {
+      if (!this.valid || this.ad) throw new AppError("CAPABILITY_LOST");
+      this.playbackOwned = true;
+      await this.video.play();
+      if (!this.valid) {
+        this.pause();
+        throw new AppError("CAPABILITY_LOST");
+      }
+    }
+    /** Hide the whole original player, including burned-in/site subtitles. Audio
+     * stays connected; the engine controls the prompt's guarded end separately. */
+    setCueHidden(hidden) {
+      if (!hidden) {
+        if (this.cueMask) {
+          const { element: element2, prior, style: style2 } = this.cueMask;
+          if (prior === null) element2.removeAttribute("data-shengge-cue-mask");
+          else element2.setAttribute("data-shengge-cue-mask", prior);
+          style2.remove();
+          this.cueMask = void 0;
+        }
+        return;
+      }
+      if (this.cueMask || activeAdapters.get(this.video) !== this) return;
+      const element = playerSurface(this.video);
+      const style = document.createElement("style");
+      const key = "sg-" + Math.random().toString(36).slice(2);
+      const selector = element === this.video ? `[data-shengge-cue-mask="${key}"]` : `[data-shengge-cue-mask="${key}"] > :not(#shengge-panel):not([data-shengge-subtitles])`;
+      style.textContent = desktopTraining ? `[data-shengge-cue-mask="${key}"] .ytp-caption-window-container,[data-shengge-cue-mask="${key}"] .bpx-player-subtitle-wrap{visibility:hidden!important}video::cue{color:transparent;background:transparent}` : `${selector},${selector} *{visibility:hidden!important;pointer-events:none!important}`;
+      this.cueMask = { element, prior: element.getAttribute("data-shengge-cue-mask"), style };
+      element.setAttribute("data-shengge-cue-mask", key);
+      (element.getRootNode() instanceof ShadowRoot ? element.getRootNode() : document.head).appendChild(style);
+    }
+    cancelSeek() {
+      this.pendingSeek?.();
+    }
+    async seek(ms) {
+      this.cancelSeek();
+      if (!Number.isFinite(ms) || !Number.isFinite(this.duration) || ms < 0 || ms > this.duration) throw new AppError("INVALID_INTERVAL");
+      if (!this.valid || this.ad) throw new AppError("CAPABILITY_LOST");
+      this.pause();
+      const startedAt = Date.now(), from = Math.round(this.position);
+      console.debug("[\u58F0\u683C\u5B9A\u4F4D\u8BCA\u65AD]", JSON.stringify({ event: "start", at: startedAt, from, target: Math.round(ms) }));
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer2);
+          clearInterval(poll);
+          this.video.removeEventListener("seeked", onSeek);
+          this.video.removeEventListener("error", onError);
+          this.video.removeEventListener("emptied", onError);
+          if (this.pendingSeek === cancel2) this.pendingSeek = void 0;
+          this.controlled = error ? 0 : Date.now() + 80;
+          console.debug("[\u58F0\u683C\u5B9A\u4F4D\u8BCA\u65AD]", JSON.stringify({ event: "finish", at: Date.now(), elapsedMs: Date.now() - startedAt, from, target: Math.round(ms), position: Math.round(this.position), error: error?.code }));
+          if (error) reject(error);
+          else resolve();
+        };
+        const cancel2 = () => finish(new AppError("OPERATION_CANCELLED"));
+        const onError = () => finish(new AppError("CAPABILITY_LOST"));
+        const onSeek = () => {
+          if (!this.valid || this.ad) {
+            onError();
+            return;
+          }
+          if (this.video.seeking) return;
+          finish(Math.abs(this.position - ms) > 150 ? new AppError("SEEK_TIMEOUT") : void 0);
+        };
+        const poll = setInterval(() => {
+          if (!this.valid || this.ad) {
+            onError();
+            return;
+          }
+          if (!this.video.seeking && this.video.readyState >= 2 && Math.abs(this.position - ms) <= 150) finish();
+        }, 100);
+        const timer2 = setTimeout(() => finish(new AppError("SEEK_TIMEOUT")), 15e3);
+        this.pendingSeek = cancel2;
+        this.video.addEventListener("seeked", onSeek);
+        this.video.addEventListener("error", onError);
+        this.video.addEventListener("emptied", onError);
+        if (Math.abs(this.position - ms) < 30 && !this.video.seeking) {
+          onSeek();
+          return;
+        }
+        try {
+          this.video.currentTime = ms / 1e3;
+        } catch {
+          onError();
+        }
+      });
+    }
+    setRate(rate) {
+      if (!this.valid) throw new AppError("CAPABILITY_LOST");
+      if (!this.rates.includes(rate)) throw new AppError("INVALID_REQUEST");
+      this.video.playbackRate = rate;
+    }
+    dispose() {
+      this.setCueHidden(false);
+      this.disposed = true;
+      this.mediaEnd.dispose();
+      this.cancelSeek();
+      this.pause();
+    }
+  };
+
+  // src/captions/source-language.ts
+  var aliases = { japanese: "ja", english: "en", chinese: "zh", korean: "ko", spanish: "es", french: "fr", german: "de", italian: "it", portuguese: "pt", russian: "ru", arabic: "ar", hindi: "hi" };
+  var display = new Intl.DisplayNames(["en"], { type: "language" });
+  for (const code of "af am ar as az ba be bg bn bo br bs ca cs cy da de el en es et eu fa fi fo fr gl gu ha he hi hr ht hu hy id is it ja jw ka kk km kn ko la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne nl nn no oc pa pl ps pt ro ru sa sd si sk sl sn so sq sr su sv sw ta te tg th tk tl tr tt uk ur uz vi yi yo zh yue".split(" ")) {
+    const label = display.of(code)?.toLowerCase();
+    if (label) aliases[label] = code;
+  }
+  function languageCode(value) {
+    const name = value?.toLowerCase();
+    return name && name !== "auto" ? aliases[name] ?? (/^[a-z]{2,3}$/.test(name) ? name : void 0) : void 0;
+  }
+
+  // src/captions/subtitles.ts
+  function readSubtitleCues(track) {
+    if (!["subtitles", "captions"].includes(track.kind) || !track.cues) return [];
+    return Array.from(track.cues).filter((c) => Number.isFinite(c.startTime) && Number.isFinite(c.endTime) && c.startTime >= 0 && c.endTime > c.startTime && typeof c.text === "string" && c.text.trim().length > 0).map((c) => ({ id: uid(), revision: 1, startMs: Math.round(c.startTime * 1e3), endMs: Math.round(c.endTime * 1e3), text: c.text, language: languageCode(track.language?.split("-")[0]), source: "platform" })).filter((c) => c.endMs > c.startMs).sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+  }
+
+  // src/captions/platform-captions.ts
+  async function json(url, signal) {
+    const response = await fetch(url, { credentials: url.host === "api.bilibili.com" ? "include" : "omit", signal });
+    if (!response.ok) throw new Error("\u5B57\u5E55\u6682\u4E0D\u53EF\u7528");
+    return response.json();
+  }
+  async function trackRows(track, signal) {
+    if (!track.subtitle_url) return [];
+    const url = new URL(track.subtitle_url, location.href);
+    if (url.protocol !== "https:" || !/(^|\.)(bilibili\.com|hdslb\.com|bilivideo\.com|biliimg\.com)$/.test(url.hostname)) return [];
+    const data = await json(url, signal);
+    if (!Array.isArray(data.body)) return [];
+    return data.body.slice(0, 5e3).filter((r) => Number.isFinite(r.from) && Number.isFinite(r.to) && r.to > r.from && r.from >= 0 && typeof r.content === "string").map((r) => ({ startMs: Math.round(r.from * 1e3), endMs: Math.round(r.to * 1e3), text: r.content.trim(), language: languageCode(track.lan?.replace(/^ai-/i, "").split("-")[0]) }));
+  }
+  async function biliLines(key, signal) {
+    const match = key.match(/^bilibili:(BV[a-zA-Z0-9]{10}|av\d+):p(\d+)$/);
+    if (!match) return [];
+    const view = new URL("https://api.bilibili.com/x/web-interface/view");
+    view.searchParams.set(match[1].startsWith("av") ? "aid" : "bvid", match[1].replace(/^av/, ""));
+    const metadata = (await json(view, signal)).data;
+    const cid = metadata?.pages?.find((p) => p.page === Number(match[2]))?.cid;
+    if (!cid) return [];
+    const info = new URL("https://api.bilibili.com/x/player/v2");
+    info.searchParams.set("aid", String(metadata.aid));
+    info.searchParams.set("cid", String(cid));
+    const tracks = (await json(info, signal)).data?.subtitle?.subtitles ?? [];
+    const source = tracks.find((t) => /^(ja|jp)/i.test(t.lan ?? "")) ?? tracks.find((t) => !/^(?:ai-)?zh/i.test(t.lan ?? "")) ?? tracks[0];
+    if (!source) return [];
+    const primary = await trackRows(source, signal);
+    const zh = tracks.find((t) => t !== source && /^(?:ai-)?zh/i.test(t.lan ?? ""));
+    if (zh) {
+      const timings = new Map((await trackRows(zh, signal).catch(() => [])).map((s) => [s.startMs + "-" + s.endMs, s.text]));
+      for (const s of primary) s.chineseText = timings.get(s.startMs + "-" + s.endMs);
+    }
+    return primary;
+  }
+
+  // desktop/media.ts
+  var catalogKey = "";
+  var catalog = [];
+  var catalogRequest;
+  function requestCatalog(key) {
+    if (key === catalogKey) return;
+    catalogKey = key;
+    catalog = [];
+    catalogRequest?.abort();
+    const controller = catalogRequest = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1e4);
+    void biliLines(key, controller.signal).then((rows) => {
+      if (catalogKey === key) catalog = rows;
+    }).catch(() => {
+    }).finally(() => clearTimeout(timeout));
+  }
+  var adapter;
+  var generation = 0;
+  var result = { run: "", state: "idle" };
+  var timer = 0;
+  var clearRange;
+  dismissBilibiliLoginPrompts();
+  var theater = true;
+  var focusStyle = document.createElement("style");
+  focusStyle.textContent = `
 html[data-sg-screen] {background:black!important;overflow:hidden!important}
 html[data-sg-screen] body * {visibility:hidden!important}
 html[data-sg-screen] [data-sg-video] {visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain!important;background:black!important;z-index:2147483647!important}
 html[data-sg-screen] :has([data-sg-video]) {transform:none!important;contain:none!important;clip-path:none!important;overflow:visible!important}
-html[data-sg-screen] video::cue {color:transparent;background:transparent}`;document.head.append(V);function h(i="idle"){f++,L?.(),L=void 0,clearInterval(I),I=0,p?.cancelSeek(),E={...E,state:i}}function G(){if(location.protocol==="file:")return"demo:cafe";try{return _(location.href).videoKey}catch{return""}}function H(i){if(G()!==i)throw h("interrupted"),p?.dispose(),p=void 0,document.documentElement.removeAttribute("data-sg-screen"),new Error("\u539F\u7AD9\u5DF2\u5207\u6362\u89C6\u9891\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u5F53\u524D\u89C6\u9891\u94FE\u63A5\u3002");let e=Array.from(document.querySelectorAll("video")).filter(t=>t.readyState>=1&&Number.isFinite(t.duration)&&t.duration>0).sort((t,r)=>r.videoWidth*r.videoHeight-t.videoWidth*t.videoHeight)[0];if(p&&(!p.valid||p.video!==e)&&(h("interrupted"),p.video.removeAttribute("data-sg-video"),p.dispose(),p=void 0),e&&!p){let t=e.currentSrc;p=new x(e,i,[],()=>e.isConnected&&e.currentSrc===t&&G()===i),e.setAttribute("data-sg-video","")}return document.documentElement.toggleAttribute("data-sg-screen",!!(b&&p&&!p.ad)),p}async function B(i){i.op==="site"&&(b=!b),i.op==="range"&&(b=!0);let e=H(i.key);if(!e||e.ad)return{ready:!1,site:!b};let t=e.video;if(i.op==="seek"){if(!Number.isFinite(i.from))throw new Error("\u65F6\u95F4\u65E0\u6548");h(),await e.seek(Math.min(e.duration,Math.max(0,i.from)))}else if(i.op==="toggle")h(),t.paused?await e.play():e.pause();else if(i.op==="stop")h(),e.pause();else if(i.op==="range"){let n=i.from,a=i.to;if(!Number.isFinite(n)||!Number.isFinite(a)||n<0||a<=n||a>e.duration+50)throw new Error("\u5BF9\u767D\u65F6\u95F4\u8D85\u51FA\u89C6\u9891\u8303\u56F4");h();let s=f;if(await e.seek(n),s!==f)throw new Error("\u5DF2\u5207\u6362\u7247\u6BB5");E={run:i.run,state:"playing"};let o=()=>{s===f&&!e.seekingControlled&&(e.pause(),h("interrupted"))},l=performance.now(),u=()=>{if(s!==f)return;let m=e.position;!e.valid||e.ad?(e.pause(),h("interrupted")):!t.seeking&&(m>=a-15&&m<=n+(performance.now()-l)*Math.max(1,t.playbackRate)+400||t.ended)?(e.pause(),h("finished")):t.paused&&!t.seeking&&!e.seekingControlled&&h("interrupted")};await e.play(),s===f&&(l=performance.now(),t.addEventListener("seeking",o),L=()=>t.removeEventListener("seeking",o),I=window.setInterval(u,20))}let r=[];if(i.tracks){z(i.key);let n=Array.from(t.textTracks).filter(s=>["captions","subtitles"].includes(s.kind)),a=n.find(s=>s.mode==="showing")??n.find(s=>s.mode==="hidden")??n[0];a&&(a.mode==="disabled"&&(a.mode="hidden"),r=D(a).slice(0,5e3).map(({startMs:s,endMs:o,text:l})=>({startMs:s,endMs:o,text:l})))}return{ready:!0,duration:e.duration,position:Math.round(e.position),paused:t.paused,title:document.title,site:!b,result:E,cues:r?.length?r:i.tracks?N:[]}}Object.assign(globalThis,{shenggeMedia:B});})();
+html[data-sg-screen] .bili-mini-mask, html[data-sg-screen] .bili-mini-mask * {visibility:visible!important}
+html[data-sg-screen] video::cue {color:transparent;background:transparent}`;
+  document.head.append(focusStyle);
+  function cancel(state = "idle") {
+    generation++;
+    clearRange?.();
+    clearRange = void 0;
+    clearInterval(timer);
+    timer = 0;
+    adapter?.cancelSeek();
+    result = { ...result, state };
+  }
+  function currentKey() {
+    if (location.protocol === "file:") return "demo:cafe";
+    try {
+      return resolveSource(location.href).videoKey;
+    } catch {
+      return "";
+    }
+  }
+  function bind(key) {
+    if (currentKey() !== key) {
+      cancel("interrupted");
+      adapter?.dispose();
+      adapter = void 0;
+      document.documentElement.removeAttribute("data-sg-screen");
+      throw new Error("\u539F\u7AD9\u5DF2\u5207\u6362\u89C6\u9891\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u5F53\u524D\u89C6\u9891\u94FE\u63A5\u3002");
+    }
+    const chosen = Array.from(document.querySelectorAll("video")).filter((v) => v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0).sort((a, b) => b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)[0];
+    if (adapter && (!adapter.valid || adapter.video !== chosen)) {
+      cancel("interrupted");
+      adapter.video.removeAttribute("data-sg-video");
+      adapter.dispose();
+      adapter = void 0;
+    }
+    if (chosen && !adapter) {
+      const src = chosen.currentSrc;
+      adapter = new VideoAdapter(chosen, key, [], () => chosen.isConnected && chosen.currentSrc === src && currentKey() === key);
+      chosen.setAttribute("data-sg-video", "");
+    }
+    document.documentElement.toggleAttribute("data-sg-screen", Boolean(theater && adapter && !adapter.ad));
+    return adapter;
+  }
+  async function command(c) {
+    if (c.op === "site") theater = !theater;
+    if (c.op === "range") theater = true;
+    const a = bind(c.key);
+    if (!a || a.ad) return { ready: false, site: !theater };
+    const v = a.video;
+    if (c.op === "seek") {
+      if (!Number.isFinite(c.from)) throw new Error("\u65F6\u95F4\u65E0\u6548");
+      cancel();
+      await a.seek(Math.min(a.duration, Math.max(0, c.from)));
+    } else if (c.op === "toggle") {
+      cancel();
+      if (v.paused) await a.play();
+      else a.pause();
+    } else if (c.op === "stop") {
+      cancel();
+      a.pause();
+    } else if (c.op === "range") {
+      const from = c.from, to = c.to;
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from || to > a.duration + 50) throw new Error("\u5BF9\u767D\u65F6\u95F4\u8D85\u51FA\u89C6\u9891\u8303\u56F4");
+      cancel();
+      const ticket = generation;
+      await a.seek(from);
+      if (ticket !== generation) throw new Error("\u5DF2\u5207\u6362\u7247\u6BB5");
+      result = { run: c.run, state: "playing" };
+      const onSeek = () => {
+        if (ticket === generation && !a.seekingControlled) {
+          a.pause();
+          cancel("interrupted");
+        }
+      };
+      let startedAt = performance.now();
+      const end = () => {
+        if (ticket !== generation) return;
+        const position = a.position;
+        if (!a.valid || a.ad) {
+          a.pause();
+          cancel("interrupted");
+        } else if (!v.seeking && (position >= to - 15 && position <= from + (performance.now() - startedAt) * Math.max(1, v.playbackRate) + 400 || v.ended)) {
+          a.pause();
+          cancel("finished");
+        } else if (v.paused && !v.seeking && !a.seekingControlled) {
+          cancel("interrupted");
+        }
+      };
+      await a.play();
+      if (ticket === generation) {
+        startedAt = performance.now();
+        v.addEventListener("seeking", onSeek);
+        clearRange = () => v.removeEventListener("seeking", onSeek);
+        timer = window.setInterval(end, 20);
+      }
+    }
+    let cues = [];
+    if (c.tracks) {
+      requestCatalog(c.key);
+      const tracks = Array.from(v.textTracks).filter((t) => ["captions", "subtitles"].includes(t.kind));
+      const track = tracks.find((t) => t.mode === "showing") ?? tracks.find((t) => t.mode === "hidden") ?? tracks[0];
+      if (track) {
+        if (track.mode === "disabled") track.mode = "hidden";
+        cues = readSubtitleCues(track).slice(0, 5e3).map(({ startMs, endMs, text }) => ({ startMs, endMs, text }));
+      }
+    }
+    return { ready: true, duration: a.duration, position: Math.round(a.position), paused: v.paused, title: document.title, language: Array.from(v.textTracks).find((t) => t.language)?.language ?? "", site: !theater, result, cues: cues?.length ? cues : c.tracks ? catalog : [] };
+  }
+  Object.assign(globalThis, { shenggeMedia: command });
+})();

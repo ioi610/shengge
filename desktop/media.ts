@@ -1,3 +1,4 @@
+import {dismissBilibiliLoginPrompts} from './bilibili-login';
 import { VideoAdapter } from '../src/playback/player';
 import { readSubtitleCues } from '../src/captions/subtitles';
 import { resolveSource } from '../src/core/domain';
@@ -21,6 +22,7 @@ let result = {run:'', state:'idle'};
 let timer = 0;
 let clearRange:(()=>void)|undefined;
 
+dismissBilibiliLoginPrompts();
 let theater = true;
 const focusStyle = document.createElement('style');
 focusStyle.textContent = `
@@ -28,6 +30,7 @@ html[data-sg-screen] {background:black!important;overflow:hidden!important}
 html[data-sg-screen] body * {visibility:hidden!important}
 html[data-sg-screen] [data-sg-video] {visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain!important;background:black!important;z-index:2147483647!important}
 html[data-sg-screen] :has([data-sg-video]) {transform:none!important;contain:none!important;clip-path:none!important;overflow:visible!important}
+html[data-sg-screen] .bili-mini-mask, html[data-sg-screen] .bili-mini-mask * {visibility:visible!important}
 html[data-sg-screen] video::cue {color:transparent;background:transparent}`;
 document.head.append(focusStyle);
 
@@ -79,6 +82,20 @@ async function command(c:Command){
     const from=c.from!,to=c.to!;
     if(!Number.isFinite(from)||!Number.isFinite(to)||from<0||to<=from||to>a.duration+50)throw new Error('对白时间超出视频范围');
     cancel();const ticket=generation;
+    // iOS WebKit can expose metadata while deferring the first decode until
+    // play(). Seeking that preload-only video never completes. Warm the actual
+    // decoder silently, then seek and play the requested sentence normally.
+    if(v.readyState<2){
+      const muted=v.muted;
+      let timeout:ReturnType<typeof setTimeout>|undefined;
+      try{
+        v.muted=true;
+        await Promise.race([a.play(),new Promise<never>((_,reject)=>{
+          timeout=setTimeout(()=>{a.pause();reject(new Error('视频仍在缓冲，请稍后重试'));},10000);
+        })]);
+      }finally{clearTimeout(timeout);a.pause();v.muted=muted;}
+      if(ticket!==generation)throw new Error('已切换片段');
+    }
     await a.seek(from);
     if(ticket!==generation)throw new Error('已切换片段');
     result={run:c.run!,state:'playing'};
@@ -117,6 +134,6 @@ async function command(c:Command){
       cues=readSubtitleCues(track).slice(0,5000).map(({startMs,endMs,text})=>({startMs,endMs,text}));
     }
   }
-  return {ready:true,duration:a.duration,position:Math.round(a.position),paused:v.paused,title:document.title,site:!theater,result,cues:cues?.length?cues:c.tracks?catalog:[]};
+  return {ready:true,duration:a.duration,position:Math.round(a.position),paused:v.paused,title:document.title,language:Array.from(v.textTracks).find(t=>t.language)?.language??'',site:!theater,result,cues:cues?.length?cues:c.tracks?catalog:[]};
 }
 Object.assign(globalThis,{shenggeMedia:command});

@@ -22,3 +22,5 @@
 - [中文译文更新验证（2026-12-08）](evidence/2026-12-08-chinese-translation.md)
 
 - [独立桌面应用验证（2026-12-08）](evidence/2026-12-08-standalone-desktop.md)
+
+- [多平台候选与 Android 验证（2026-12-09）](evidence/2026-12-09-multiplatform.md)

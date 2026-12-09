@@ -1,0 +1,81 @@
+name: Android Release video acceptance
+on:
+  push:
+    branches: [codex/multiplatform-android]
+    paths: [.github/workflows/android-playback-release.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  playback:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools build-tools;36.0.0'}
+      - name: Require the source build and reuse its exact APKs
+        run: |
+          test "$(gh run view 48245960953 --json headSha --jq .headSha)" = f7b7f17a0f508a3eefaf17f7baac7343bb13ffdf
+          for attempt in $(seq 1 24); do
+            conclusion=$(gh run view 48245960953 --json jobs --jq '.jobs[] | select(.name == "android") | .conclusion')
+            if [ "$conclusion" = success ]; then break; fi
+            if [ -n "$conclusion" ]; then echo "Android source validation failed: $conclusion"; exit 1; fi
+            sleep 20
+          done
+          test "$conclusion" = success
+          gh run download 48245960953 -n Android-candidate -D candidate/android
+          sudo chmod a+rw /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=shengge_android
+          pactl set-default-sink shengge_android
+      - name: Test Release video sound captions shadowing and cue
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          # Explicit host audio; disable only the emulator's unstable host video
+          # decoder. The APK still uses real Android media decoding and capture.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -audio pa -feature -HardwareDecoder
+          script: |
+            mkdir -p app/build/reports/device
+            free -h > app/build/reports/device/host-memory.txt
+            nohup parec --device=shengge_android.monitor --rate=16000 --channels=1 --format=s16le > app/build/reports/device/output.pcm 2>app/build/reports/device/recorder.log </dev/null &
+            adb logcat -c
+            nohup adb logcat > app/build/reports/device/video-logcat.txt 2>&1 </dev/null &
+            bash android/test-release.sh candidate/android/outputs/apk/release/app-release-unsigned.apk candidate/android/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            timeout 600s adb shell am instrument -w -e class app.shengge.mobile.PlaybackFlowTest app.shengge.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee app/build/reports/device/video-release-test.txt
+            grep -q 'OK (2 tests)' app/build/reports/device/video-release-test.txt
+            adb pull /sdcard/Android/data/app.shengge.mobile/files/android-practice.png app/build/reports/device/ || true
+      - name: Verify actual host audio samples
+        if: always()
+        run: |
+          pkill -x parec || true
+          sudo dmesg > app/build/reports/device/host-kernel.txt || true
+          python3 - <<'PYTHON'
+          import array,json,math,pathlib
+          root=pathlib.Path('app/build/reports/device')
+          samples=array.array('h');samples.frombytes((root/'output.pcm').read_bytes())
+          peak=max(map(abs,samples),default=0)/32768
+          rms=math.sqrt(sum(x*x for x in samples)/max(1,len(samples)))/32768
+          report={'sampleRate':16000,'channels':1,'frames':len(samples),'peak':peak,'rms':rms,'endpoint':'PulseAudio emulator output monitor; not physical speakers'}
+          (root/'audio-output.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(report)
+          assert peak>0.01 and rms>0.0001, 'No audible signal reached the host output'
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-Release-video-evidence
+          path: app/build/reports/device/

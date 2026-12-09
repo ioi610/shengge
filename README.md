@@ -33,9 +33,26 @@
 
 ## 下载安装
 
-[查看所有发布文件 →](https://github.com/ioi610/shengge/releases/latest)
+[查看稳定版发布文件 →](https://github.com/ioi610/shengge/releases/latest)
 
-> **版本说明**：上方演示录自新版 macOS 桌面应用，当前主分支已合并跟读入口、视频合集等改动。公开安装包仍为 **0.3.7**，界面和功能可能与演示不同；本次更新了源码、首页和介绍视频，没有重新发布各平台安装包。
+### 0.5.0 多平台体验版
+
+[打开体验版下载页 →](https://github.com/ioi610/shengge/releases/tag/preview-0.5.0.1)
+
+下载包固定于 `38ae0b2`。新增原生视频验收和启动修复正在开发分支验证，尚未覆盖这些下载包；完整结果见下方复测记录。
+
+| 平台 | 新版文件 | 验证范围 |
+| --- | --- | --- |
+| Windows x64 | [安装程序](https://github.com/ioi610/shengge/releases/download/preview-0.5.0.1/Shengge-Windows-x64-Setup.exe) | 目标系统安装、启动、沙箱与合集恢复 |
+| Ubuntu / Debian x64 | [DEB 安装包](https://github.com/ioi610/shengge/releases/download/preview-0.5.0.1/shengge_0.5.0_amd64.deb) | Ubuntu 22.04 安装、启动、沙箱与合集恢复 |
+| Android 11+ | [APK 安装包](https://github.com/ioi610/shengge/releases/download/preview-0.5.0.1/Shengge-Android-0.5.0.apk) | arm64 / x86_64；Release 包模拟器安装、合集恢复、内置日语识别；真机待验收 |
+| iPhone / iPad | [Xcode 工程](https://github.com/ioi610/shengge/releases/download/preview-0.5.0.1/Shengge-iOS-Xcode-0.5.0.zip) | 编译与合集通过；播放练习仍有定位超时，未完成验收；需 Apple 签名，不能直接安装 |
+
+新版使用同一界面内的跟读、视频接话、透明字幕、中文译文和视频合集。网站音轨、识别速度与逐句准确率仍需真实设备验收，因此标为体验版。Mac 本机已完成版本保持不变；[安装验证](docs/evidence/2026-12-09-multiplatform.md) · [声音、字幕与练习复测及未通过项](docs/evidence/2026-12-09-platform-playback.md)。
+
+### 旧稳定版下载
+
+> **版本说明**：上方演示录自新版 macOS 桌面应用，当前主分支已合并跟读入口、视频合集等改动。公开安装包仍为 **0.3.7**，界面和功能可能与演示不同；0.5.0 新版见上方独立体验版入口，下方保留旧稳定版。
 
 | 使用平台 | 下载入口 | 安装条件 |
 | --- | --- | --- |

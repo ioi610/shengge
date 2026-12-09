@@ -5,6 +5,7 @@
 ## 文件职责
 
 - `workspace.ts`：练习页面编排、语言选择、字幕、识别状态与视频记录恢复。
+- `mobile-session.ts`：iOS/Android 共用进度、接话揭晓、第一阶段完成及字幕合并规则。
 - `engine.ts`：播放、停顿、提交进度、暂停、中断和接话状态机。
 - `training-flow.ts`：完成后继续发现对白或进入接话；提示片段截止保护。
 - `practice-appearance.ts`：练习外观控制。

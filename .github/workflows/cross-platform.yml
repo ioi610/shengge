@@ -1,0 +1,179 @@
+name: Standalone and mobile validation
+on:
+  push:
+    branches: [codex/multiplatform-android]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/workflows/android-playback-release.yml'
+  workflow_dispatch:
+concurrency:
+  group: cross-platform-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  shared:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm run check && npm test && npm run build:mobile && node tests/mobile-ui.mjs
+  desktop:
+    needs: shared
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm run desktop:standalone
+      - name: Package Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SHENGGE_VERSION = node --input-type=module -e "import {desktopVersion} from './desktop/version.mjs'; console.log(desktopVersion)"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/standalone/windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dir = "$env:RUNNER_TEMP\Installed Shengge"
+          $p = Start-Process release/Shengge-Windows-x64-Setup.exe -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART `"/DIR=$dir`""
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          if (!(Test-Path "$dir/Shengge.exe")) { throw 'Installation missing' }
+          node desktop/standalone/smoke.mjs "$dir/Shengge.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/platform/desktop-playback.mjs "$dir/Shengge.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package and install Linux
+        if: runner.os == 'Linux'
+        run: |
+          node desktop/standalone/package-linux.mjs
+          sudo apt-get update -qq
+          sudo apt-get install -y ./release/*.deb
+          test -x /opt/shengge/Shengge
+          xvfb-run -a node desktop/standalone/smoke.mjs /opt/shengge/Shengge
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=shengge_qa
+          pactl set-default-sink shengge_qa
+          xvfb-run -a node tests/platform/desktop-playback.mjs /opt/shengge/Shengge
+      - name: Exercise real Bilibili website on Windows
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 10
+        run: node tests/platform/desktop-site.mjs "$env:RUNNER_TEMP/Installed Shengge/Shengge.exe"
+      - name: Exercise real Bilibili website on Linux
+        if: always() && runner.os == 'Linux'
+        timeout-minutes: 10
+        run: xvfb-run -a node tests/platform/desktop-site.mjs /opt/shengge/Shengge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-${{ runner.os }}-candidate
+          path: |
+            release/*Setup.exe
+            release/*.deb
+            .qa/native/
+            .qa/platform-playback/
+            .qa/platform-site/
+  ios:
+    needs: shared
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm run build:ios
+      - name: Build device archive and simulator
+        run: |
+          xcodebuild -quiet -project ios/Shengge.xcodeproj -scheme Shengge -configuration Release -destination 'generic/platform=iOS' -archivePath build/Shengge.xcarchive CODE_SIGNING_ALLOWED=NO archive
+          SHENGGE_QA=1 npm run build:ios
+          xcodebuild -quiet -project ios/Shengge.xcodeproj -scheme Shengge -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim build
+      - name: Verify video audio captions practice and persistence on iPhone simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          open -a Simulator
+          xcodebuild test -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 -project ios/Shengge.xcodeproj -scheme Shengge -configuration Debug -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath build/sim -resultBundlePath build/Practice.xcresult
+      - name: Collect simulator launch diagnostics
+        if: failure()
+        run: |
+          mkdir -p release/ios-diagnostics
+          xcrun xcresulttool export attachments --path build/Practice.xcresult --output-path release/ios-diagnostics/attachments || true
+          xcrun simctl spawn booted log show --last 10m --style compact --predicate 'process == "Shengge"' > release/ios-diagnostics/app.log 2>&1 || true
+          xcrun simctl io booted screenshot release/ios-diagnostics/simulator.png || true
+          python3 - <<'PYTHON'
+          import pathlib,shutil
+          for root in [pathlib.Path.home()/'Library/Logs/DiagnosticReports',pathlib.Path.home()/'Library/Developer/CoreSimulator/Devices']:
+              for p in root.rglob('Shengge*.ips'):
+                  shutil.copy2(p,pathlib.Path('release/ios-diagnostics')/p.name)
+          PYTHON
+      - name: Archive review artifacts
+        if: always()
+        run: |
+          mkdir -p release
+          if [ -d build/Shengge.xcarchive ]; then ditto -c -k --keepParent build/Shengge.xcarchive release/Shengge-iOS-unsigned.xcarchive.zip; fi
+          if [ -d build/Practice.xcresult ]; then ditto -c -k --keepParent build/Practice.xcresult release/Practice.xcresult.zip; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iOS-candidate
+          path: |
+            release/*.zip
+            release/ios-diagnostics/
+  android:
+    needs: shared
+    runs-on: ubuntu-22.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Prepare hash-verified model and mobile assets
+        run: |
+          mkdir -p .qa/android
+          curl -fL --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin -o .qa/android/model.bin
+          SHENGGE_MODEL_PATH=.qa/android/model.bin node android/prepare.mjs
+      - run: ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
+        working-directory: android
+      - name: Prepare native audio test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          mkdir -p android/app/src/androidTest/assets
+          cp tests/fixtures/media/cafe.mp4 android/app/src/androidTest/assets/cafe.mp4
+          ffmpeg -ss 8 -t 8 -i tests/fixtures/media/cafe.mp4 -vn -ar 16000 -ac 1 -f f32le android/app/src/androidTest/assets/cafe.f32
+          sudo chmod a+rw /dev/kvm
+      - name: Install and exercise Android app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          working-directory: android
+          script: bash test-emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-candidate
+          path: |
+            android/app/build/outputs/apk/**/*.apk
+            android/app/build/reports/lint-results-debug.html
+            android/app/build/reports/androidTests/
+            android/app/build/reports/device/
+            android/app/build/outputs/androidTest-results/
