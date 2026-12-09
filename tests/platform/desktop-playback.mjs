@@ -7,8 +7,9 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const output=process.env.SG_QA_OUTPUT||'.qa/platform-playback';await mkdir(output,{recursive:true});
 const profile=await mkdtemp(path.join(tmpdir(),'shengge-playback-'));
-const app=await _electron.launch({executablePath:process.argv[2],chromiumSandbox:true,timeout:60000,env:{...process.env,SG_STANDALONE_PROFILE:profile,SG_WAIT_FOR_TEST_ATTACH:'1'}});
-const report={platform:process.platform,source:'installed app, controlled website and real Japanese video',checks:{},errors:[]};
+const software=process.env.SG_QA_SOFTWARE_GPU==='1';
+const app=await _electron.launch({args:software?['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-webgpu-adapter=swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']:[],executablePath:process.argv[2],chromiumSandbox:true,timeout:60000,env:{...process.env,SG_STANDALONE_PROFILE:profile,SG_WAIT_FOR_TEST_ATTACH:'1'}});
+const report={platform:process.platform,source:'installed app, controlled website and real Japanese video',softwareGpu:software,checks:{},errors:[]};
 let page;
 try{
  page=await app.firstWindow();page.setDefaultTimeout(30000);
@@ -64,7 +65,7 @@ try{
   await page.goto('https://www.youtube.com/watch?v=SGspeech001');await page.locator('[data-mode=shadow]:enabled').waitFor();
   await page.locator('[aria-label="原声语言"]').selectOption('ja');
   await page.locator('[data-mode=shadow]').click();
-  await page.waitForFunction(()=>document.querySelector('#shengge-desktop')?.shadowRoot?.querySelector('ol')?.textContent?.match(/今日|何|コーヒー/),{},{timeout:240000});
+  await page.waitForFunction(()=>document.querySelector('#shengge-desktop')?.shadowRoot?.querySelector('ol')?.textContent?.match(/今日|何|コーヒー/),{},{timeout:software?900000:240000});
   report.checks.actualAsr=await page.locator('#shengge-desktop ol').textContent();
   await page.screenshot({path:path.join(output,'asr.png')});
  }

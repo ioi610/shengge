@@ -1,0 +1,51 @@
+name: Software GPU recognition diagnostic
+on:
+  push:
+    branches: [codex/multiplatform-android]
+    paths: [.github/workflows/software-asr.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      SG_QA_SOFTWARE_GPU: '1'
+      SG_QA_OUTPUT: .qa/software-gpu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - name: Check published Windows binary with software adapter
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          curl.exe -fL --retry 3 https://github.com/ioi610/shengge/releases/download/preview-0.5.0.1/Shengge-Windows-x64-Setup.exe -o setup.exe
+          if ((Get-FileHash setup.exe -Algorithm SHA256).Hash.ToLower() -ne '27a97f657fc6068bbcc3215d5b177135efdfd6e898ed539af79ebe8c559c2d96') { throw 'Release hash mismatch' }
+          $dir = "$env:RUNNER_TEMP\Installed Shengge"
+          $p = Start-Process setup.exe -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART `"/DIR=$dir`""
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          node tests/platform/desktop-playback.mjs "$dir/Shengge.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check published Linux binary with software adapter
+        if: runner.os == 'Linux'
+        run: |
+          curl -fL --retry 3 https://github.com/ioi610/shengge/releases/download/preview-0.5.0.1/shengge_0.5.0_amd64.deb -o shengge.deb
+          echo '3f78ee6d979037d1e35d152f0aee7410e12ceeff3b21b76bfd3c3244e57297b2  shengge.deb' | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y ./shengge.deb pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=shengge_qa
+          pactl set-default-sink shengge_qa
+          xvfb-run -a node tests/platform/desktop-playback.mjs /opt/shengge/Shengge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: software-gpu-${{ runner.os }}
+          path: .qa/software-gpu/
