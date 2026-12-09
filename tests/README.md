@@ -16,3 +16,5 @@
 表中名称对应 `*.test.ts` 文件或前缀。`*browser*.ts`、`*-qa.ts`、`flow-browser.ts` 等是浏览器侧场景，需要单独打包和宿主驱动，当前没有统一 npm 运行入口。`npm test` 不执行这些场景，也不验证真实网站音轨、WebGPU、全屏或系统安装。
 
 完整检查层次与记录要求见[测试与验收](../docs/development/validation.md)。调整源路径时同时更新浏览器入口和 mock 的模块路径；fixture 内容与算法阈值不应随目录迁移改变。
+
+手机共用界面集成检查：`npm run build:mobile && node tests/mobile-ui.mjs`，需要已安装 Chrome。使用模拟原生消息桥验证跟读/接话交互及全屏布局，不冒充真实手机音轨验收。

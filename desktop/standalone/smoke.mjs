@@ -19,7 +19,7 @@ if(process.env.SG_SMOKE_CHILD!=='1'){
 const profile=await mkdtemp(path.join(tmpdir(),'shengge-smoke-'));
 let app;
 async function launch(){
- app=await _electron.launch({executablePath,chromiumSandbox:true,timeout:60000,env:{...process.env,SG_STANDALONE_PROFILE:profile,SG_MUTE_TEST:'1'}});
+ app=await _electron.launch({executablePath,args:process.env.SG_SMOKE_MAIN?[path.resolve(process.env.SG_SMOKE_MAIN)]:[],chromiumSandbox:true,timeout:60000,env:{...process.env,SG_STANDALONE_PROFILE:profile,SG_MUTE_TEST:'1',SG_WAIT_FOR_TEST_ATTACH:'1'}});
  const page=await app.firstWindow();page.setDefaultTimeout(20000);await page.getByRole('button',{name:'新建合集'}).waitFor();return page;
 }
 try{

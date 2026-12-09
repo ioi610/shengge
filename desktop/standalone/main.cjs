@@ -5,6 +5,14 @@ const {migrateLegacy}=require('./data-migration.cjs');
 app.setName('声格');
 const startupTrace=step=>{if(process.env.SG_STANDALONE_PROFILE)console.error('[Shengge startup]',step);};
 startupTrace('process started');
+// Test-only gate: attaching mid-navigation loses Chromium's frameNavigated event.
+// Only an explicitly isolated smoke-test process waits; normal launches are unchanged.
+if(process.env.SG_STANDALONE_PROFILE && process.env.SG_WAIT_FOR_TEST_ATTACH==='1'){
+ const nativeReady=app.whenReady();let attached;
+ const testReady=new Promise(resolve=>{attached=resolve;});
+ app.whenReady=()=>Promise.all([nativeReady,testReady]).then(()=>undefined);
+ globalThis.__playwright_run=()=>attached();
+}
 if(process.env.SG_MUTE_TEST==='1')app.commandLine.appendSwitch('mute-audio');
 const dataRoot=process.env.SG_STANDALONE_PROFILE||path.join(app.getPath('appData'),'Shengge','Desktop');
 app.setPath('userData',dataRoot);

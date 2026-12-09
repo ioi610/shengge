@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
-      - run: npm ci && npm run check && npm test && npm run build:mobile
+      - run: npm ci && npm run check && npm test && npm run build:mobile && node tests/mobile-ui.mjs
   desktop:
     needs: shared
     strategy:
@@ -130,7 +130,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           mkdir -p android/app/src/androidTest/assets
-          ffmpeg -i tests/fixtures/media/cafe.mp4 -vn -ar 16000 -ac 1 -f f32le android/app/src/androidTest/assets/cafe.f32
+          ffmpeg -ss 8 -t 8 -i tests/fixtures/media/cafe.mp4 -vn -ar 16000 -ac 1 -f f32le android/app/src/androidTest/assets/cafe.f32
           sudo chmod a+rw /dev/kvm
       - name: Install and exercise Android app
         uses: reactivecircus/android-emulator-runner@v2

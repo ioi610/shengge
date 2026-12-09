@@ -3,3 +3,5 @@
 html.compact,body.compact{background:transparent!important}body.compact main{background:linear-gradient(transparent,#101217dd);height:100vh}body.compact #status{margin:0;min-height:15px}
 body.compact header{display:flex;height:30px;padding:0 14px;background:transparent}body.compact header>:not(#fullscreen){display:none}body.compact #fullscreen{margin-left:auto;min-height:28px;padding:2px 10px}body.compact .modes button{min-height:32px;padding:5px}body.compact .controls button{min-height:36px;padding:6px}
 dialog{max-height:calc(100dvh - 24px);overflow-y:auto}dialog textarea{max-height:30dvh}
+
+.controls #play{flex:1.5;white-space:nowrap}body.compact header{position:absolute;right:0;top:0;width:48px;padding:0 8px;z-index:2}body.compact .modes{padding-right:36px;margin-bottom:6px}body.compact #rating button{min-height:32px;padding:4px 8px}
