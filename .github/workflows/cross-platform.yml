@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: cross-platform-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -51,6 +51,7 @@ jobs:
           test -x /opt/shengge/Shengge
           xvfb-run -a node desktop/standalone/smoke.mjs /opt/shengge/Shengge
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: desktop-${{ runner.os }}-candidate
           path: |

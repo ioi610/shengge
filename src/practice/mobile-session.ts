@@ -17,7 +17,7 @@ export class MobileSession {
  get completed(){return this.record.lines.filter(l=>this.record.mastered?.[String(l.startMs)]||(this.record.counts[String(l.startMs)]??0)>=this.required(l)).length;}
  get revealed(){return Boolean(this.record.revealed?.[this.key]||this.record.ratings[this.key]);}
  visible(i:number){const r=this.record,l=r.lines[i];return this.mode!=='cue'||i<r.current||!!r.revealed?.[String(l.startMs)]||!!r.ratings[String(l.startMs)];}
- caption(position:number){if(this.mode==='watch')return this.record.lines.find(l=>l.startMs<=position&&position<l.endMs);if(this.mode==='cue'&&!this.revealed)return this.record.lines[Math.max(0,this.record.current-1)];return this.line;}
+ caption(position:number){if(this.mode==='watch')return this.record.lines.find(l=>l.startMs<=position&&position<l.endMs);if(this.mode==='cue'&&(this.phase==='playing'||!this.revealed))return this.record.lines[Math.max(0,this.record.current-1)];return this.line;}
  range(answer=false){
   const r=this.record;if(!this.line)throw Error('正在寻找下一句对白');
   if(this.mode==='cue'&&!answer){if(r.current<1)throw Error('接话需要至少两句对白');const cue=r.lines[r.current-1];return {from:cue.startMs,to:promptEnd(cue.startMs,cue.endMs,this.line.startMs,true)};}

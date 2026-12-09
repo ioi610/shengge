@@ -11,6 +11,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
  @Published var translationID:Int?
  var translationText="",translationSource:String?
  private var key="",generation=0,position=0.0,recognizing=false,siteLanguage=""
+ private weak var controlView:WKWebView?
  private let speech=Captions()
  private let store="shengge.mobile.library.v2"
  private let root=Bundle.main.url(forResource:"index",withExtension:"html",subdirectory:"PlayerAssets")!
@@ -19,6 +20,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
  private func makeControls()->WKWebView {
   let config=WKWebViewConfiguration();config.userContentController.add(self,name:"shengge")
   let view=WKWebView(frame:.zero,configuration:config);view.isOpaque=false;view.backgroundColor = .clear;view.scrollView.backgroundColor = .clear;view.navigationDelegate=self;view.uiDelegate=self
+  controlView=view
   view.loadFileURL(root,allowingReadAccessTo:root.deletingLastPathComponent());return view
  }
  private func makeVideo()->WKWebView {
@@ -31,7 +33,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
  private func allowed(_ url:URL)->Bool {url.scheme=="https" && ["youtube.com","www.youtube.com","m.youtube.com","bilibili.com","www.bilibili.com","m.bilibili.com","accounts.google.com","passport.bilibili.com"].contains(url.host ?? "")}
  func webView(_ view:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void){
   guard let url=action.request.url else{decisionHandler(.cancel);return}
-  if view===controls {decisionHandler(url.isFileURL && url.deletingLastPathComponent()==root.deletingLastPathComponent() ? .allow:.cancel);return}
+  if view===controlView {decisionHandler(url.isFileURL && url.deletingLastPathComponent()==root.deletingLastPathComponent() ? .allow:.cancel);return}
   decisionHandler(allowed(url)||url.absoluteString=="about:blank" ? .allow:.cancel)
  }
  func webView(_ webView:WKWebView,createWebViewWith configuration:WKWebViewConfiguration,for navigationAction:WKNavigationAction,windowFeatures:WKWindowFeatures)->WKWebView? {if let url=navigationAction.request.url,allowed(url){web.load(URLRequest(url:url))};return nil}
@@ -52,7 +54,7 @@ struct Failure:LocalizedError {let value:String;init(_ v:String){value=v};var er
   return raw ?? NSNull()
  }
  func userContentController(_ userContentController:WKUserContentController,didReceive message:WKScriptMessage){
-  guard message.webView===controls,message.frameInfo.isMainFrame,let origin=message.frameInfo.request.url,origin.isFileURL,origin.deletingLastPathComponent()==root.deletingLastPathComponent(),let m=message.body as? [String:Any],let id=m["id"] as? Int,let op=m["op"] as? String else{return}
+  guard message.webView===controlView,message.frameInfo.isMainFrame,let origin=message.frameInfo.request.url,origin.isFileURL,origin.deletingLastPathComponent()==root.deletingLastPathComponent(),let m=message.body as? [String:Any],let id=m["id"] as? Int,let op=m["op"] as? String else{return}
   let d=m["data"] as? [String:Any] ?? [:]
   Task {do{switch op {
    case "ready":

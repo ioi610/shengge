@@ -12,5 +12,5 @@ if not key.exists():
 args.out.parent.mkdir(parents=True,exist_ok=True)
 subprocess.run(['java','-jar',str(args.apksigner),'sign','--ks',str(key),'--ks-key-alias','shengge','--ks-pass','file:'+str(password),'--v4-signing-enabled','false','--out',str(args.out),str(args.apk)],check=True)
 subprocess.run(['java','-jar',str(args.apksigner),'verify','--verbose','--print-certs',str(args.out)],check=True)
-print('SHA256',hashlib.file_digest(args.out.open('rb'),'sha256').hexdigest(),args.out)
+print('SHA256',hashlib.sha256(args.out.read_bytes()).hexdigest(),args.out)
 print('Keep an encrypted backup of the signing directory:',root)

@@ -3,6 +3,8 @@ const fs=require('node:fs');const path=require('node:path');const {createHash}=r
 const {TranslationService}=require('./translation-service.cjs');
 const {migrateLegacy}=require('./data-migration.cjs');
 app.setName('声格');
+const startupTrace=step=>{if(process.env.SG_STANDALONE_PROFILE)console.error('[Shengge startup]',step);};
+startupTrace('process started');
 if(process.env.SG_MUTE_TEST==='1')app.commandLine.appendSwitch('mute-audio');
 const dataRoot=process.env.SG_STANDALONE_PROFILE||path.join(app.getPath('appData'),'Shengge','Desktop');
 app.setPath('userData',dataRoot);
@@ -48,6 +50,7 @@ function createWindow(){
 }
 app.on('second-instance',()=>{if(main){main.show();main.focus();}});
 app.whenReady().then(async()=>{
+ startupTrace('app ready');
  if(migrationError)throw migrationError;
  app.setAboutPanelOptions({applicationName:'声格',applicationVersion:app.getVersion(),copyright:'视频听说练习'});
  const icon=nativeImage.createFromPath(path.join(training,'icons/macos-icon-512.png'));if(app.dock)app.dock.setIcon(icon);
@@ -74,7 +77,8 @@ app.whenReady().then(async()=>{
    return new Response(JSON.stringify({ok:true,data}),{headers});
   }catch(error){return new Response(JSON.stringify({ok:false,error:error.message}),{status:400,headers});}
  });
- await ses.extensions.loadExtension(training,{allowFileAccess:true});extensionReady=true;createWindow();
+ startupTrace('loading practice extension');
+ await ses.extensions.loadExtension(training,{allowFileAccess:true});extensionReady=true;startupTrace('practice extension loaded');createWindow();startupTrace('window created');
 }).catch(error=>{if(process.env.SG_STANDALONE_PROFILE){console.error(error);app.exit(1);return;}dialog.showErrorBox('声格启动失败',error.message);app.quit();});
 app.on('activate',()=>{if(main&&!main.isDestroyed()){main.show();main.focus();}else if(extensionReady)createWindow();});
 app.on('window-all-closed',()=>app.quit());

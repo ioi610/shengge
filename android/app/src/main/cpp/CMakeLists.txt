@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 project(shengge_mobile LANGUAGES C CXX)
 include(FetchContent)
+# Debug JNI tests must exercise optimized kernels too; unoptimized ASR is unusably slow.
+add_compile_options($<$<CONFIG:Debug>:-O2>)
 set(CMAKE_CXX_STANDARD 17)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

@@ -14,3 +14,5 @@ test('cue skip marks the current sentence mastered without inventing repetitions
 
 test('mobile extra practice changes only the current sentence target',()=>{const s=session();s.record.counts['1000']=3;s.record.counts['2500']=3;s.extra();assert.equal(s.required(),4);assert.equal(s.required(s.record.lines[1]),3);assert.equal(s.completed,1);s.restart();assert.equal(s.required(),3);});
 test('review traverses only stuck answers and retains revealed captions',()=>{const s=session();s.record.ratings={'2500':'can','4000':'stuck'};s.reviewStuck();assert.equal(s.line.text,'行こう');assert.equal(s.visible(2),true);s.phase='rating';assert.equal(s.rate('can'),false);assert.throws(()=>s.reviewStuck());});
+
+test('replaying a revealed cue still captions the video prompt correctly',()=>{const s=session();s.setMode('cue');s.range(true);s.phase='playing';assert.equal(s.caption(1200)?.text,'こんにちは');assert.equal(s.visible(1),true);s.phase='answering';assert.equal(s.caption(2600)?.text,'大丈夫');});

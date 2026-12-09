@@ -40,6 +40,6 @@ public class InstalledAppTest {
   try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("cafe.f32")){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)bytes.write(b,0,n);}
   var buffer=java.nio.ByteBuffer.wrap(bytes.toByteArray()).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer();float[] pcm=new float[buffer.remaining()];buffer.get(pcm);
   long handle=Whisper.open(model.getAbsolutePath());assertNotEquals("Model loads on device",0,handle);
-  try{String result=Whisper.decode(handle,pcm,"ja");assertNotNull(result);JSONArray lines=new JSONArray(result);assertTrue("Japanese speech produced captions: "+result,lines.length()>0);assertTrue("Speech content, not canned captions: "+result,result.contains("コーヒー"));for(int i=0;i<lines.length();i++){var l=lines.getJSONObject(i);assertTrue(l.getDouble("endMs")>l.getDouble("startMs"));}}finally{Whisper.close(handle);model.delete();}
+  try{long started=System.currentTimeMillis();String result=Whisper.decode(handle,pcm,"ja");System.out.println("Whisper Japanese transcription ms="+(System.currentTimeMillis()-started));assertNotNull(result);JSONArray lines=new JSONArray(result);assertTrue("Japanese speech produced captions: "+result,lines.length()>0);assertTrue("Speech content, not canned captions: "+result,result.contains("コーヒー"));for(int i=0;i<lines.length();i++){var l=lines.getJSONObject(i);assertTrue(l.getDouble("endMs")>l.getDouble("startMs"));}}finally{Whisper.close(handle);model.delete();}
  }
 }

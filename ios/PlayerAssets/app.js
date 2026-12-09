@@ -88,7 +88,7 @@
     }
     caption(position2) {
       if (this.mode === "watch") return this.record.lines.find((l) => l.startMs <= position2 && position2 < l.endMs);
-      if (this.mode === "cue" && !this.revealed) return this.record.lines[Math.max(0, this.record.current - 1)];
+      if (this.mode === "cue" && (this.phase === "playing" || !this.revealed)) return this.record.lines[Math.max(0, this.record.current - 1)];
       return this.line;
     }
     range(answer = false) {
@@ -264,7 +264,7 @@
   var restoring = false;
   var polling = false;
   var lastSave = 0;
-  var caption = "";
+  var caption = void 0;
   var busy = false;
   var input = (id) => $(id);
   var discoveryKeys = /* @__PURE__ */ new Set();
@@ -573,10 +573,13 @@
     session.record.firstStageCompleted = false;
   });
   input("captions").onchange = () => {
-    caption = "";
+    caption = void 0;
+    void call("caption", { text: "", translation: "" }).catch(note);
   };
   input("translation").onchange = () => {
-    caption = "";
+    const text = caption ?? "";
+    caption = void 0;
+    if (!input("translation").checked) void call("caption", { text, translation: "" }).catch(note);
   };
   for (const b of document.querySelectorAll("[data-rating]")) b.onclick = action(async () => {
     if (session.rate(b.dataset.rating)) await play();

@@ -7,7 +7,7 @@ let sequence=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Err
 function call(op:string,data:unknown={}):Promise<any>{return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(Error('操作超时，请重试'));},120000);pending.set(id,{resolve,reject,timer});const msg={id,op,data};if(w.webkit)w.webkit.messageHandlers.shengge.postMessage(msg);else if(w.Shengge)w.Shengge.postMessage(JSON.stringify(msg));else{clearTimeout(timer);pending.delete(id);reject(Error('请在声格应用内打开'));}});}
 w.nativeReply=(id,data,error)=>{const p=pending.get(id);if(!p)return;clearTimeout(p.timer);pending.delete(id);error?p.reject(Error(error)):p.resolve(data);};
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
-let history:MobileRecord[]=[],collections:VideoCollection[]=[],session:MobileSession|undefined,generation=0,run='',gap=0,position=0,duration=0,paused=true,ready=false,recognizing=false,full=false,restoring=false,polling=false,lastSave=0,caption='',busy=false;
+let history:MobileRecord[]=[],collections:VideoCollection[]=[],session:MobileSession|undefined,generation=0,run='',gap=0,position=0,duration=0,paused=true,ready=false,recognizing=false,full=false,restoring=false,polling=false,lastSave=0,caption=undefined as string|undefined,busy=false;
 const input=(id:string)=>$(id) as HTMLInputElement;
 let discoveryKeys=new Set<number>();
 const language=()=>($('language') as HTMLSelectElement).value;
@@ -51,7 +51,7 @@ $('next').onclick=action(async()=>{await stop();await advance();});
 $('recognize').onclick=action(async()=>{await stop();session!.setMode('watch');await discover();});
 $('site').onclick=action(()=>media('site'));
 input('target').onchange=action(async()=>{const n=Number(input('target').value);if(!Number.isInteger(n)||n<1||n>100)throw Error('次数为 1–100');session!.record.target=n;session!.record.targets={};session!.record.firstStageCompleted=false;});
-input('captions').onchange=()=>{caption='';};input('translation').onchange=()=>{caption='';};
+input('captions').onchange=()=>{caption=undefined;void call('caption',{text:'',translation:''}).catch(note);};input('translation').onchange=()=>{const text=caption??'';caption=undefined;if(!input('translation').checked)void call('caption',{text,translation:''}).catch(note);};
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-rating]'))b.onclick=action(async()=>{if(session!.rate(b.dataset.rating as 'can'|'stuck'|'skip'))await play();else{session!.phase='idle';note('接话完成');}});
 async function poll(){if(!session||polling||busy)return;polling=true;const s=session,g=generation;try{
  const state=await media('status',{tracks:true});if(g!==generation)return;const wasReady=ready;ready=!!state.ready;if(!ready)return;position=state.position;duration=state.duration;paused=state.paused;
