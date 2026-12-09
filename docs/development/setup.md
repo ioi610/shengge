@@ -37,7 +37,7 @@ python3 desktop/mac-source/package.py
 
 完整构建可能下载浏览器运行时与模型。已有模型可用 `SHENGGE_MODEL_PATH` 指向通过校验的权重。没有 Developer ID 时，构建采用本机 ad-hoc 签名，不能宣称完成 Apple 分发公证；用户安装路线见[首页](../../README.md)。
 
-Windows / Linux 需 Go、Python 3.9+、curl，先构建训练页面，再在对应构建环境执行：
+旧 Windows / Linux 启动器需 Go、Python 3.9+、curl；仅保留为历史构建入口：
 
 ```sh
 python3 desktop/portable/package.py win64
@@ -47,13 +47,23 @@ python3 desktop/portable/package.py linux64
 
 Windows 安装向导另用 Inno Setup 6 编译 `desktop/portable/windows.iss`。发布验收必须在对应操作系统运行，不能用交叉编译代替安装测试。
 
+## 独立 Windows / Linux 桌面
+
+当前平台入口是 `desktop/standalone`，与 Mac 共用 Electron 主进程、播放器和练习模块。目标系统上执行 `npm run desktop:standalone`；Windows 用 Inno Setup 6 编译 `desktop/standalone/windows.iss`，Linux 执行 `node desktop/standalone/package-linux.mjs`。构建需要 Python 3 下载并校验固定模型与翻译运行时。
+
+持续构建及安装后启动验证见 [跨平台工作流](../../.github/workflows/cross-platform.yml)。安装测试通过后还需验收真实网站音轨、字幕、翻译与练习。不要将包存在当作验收结论。
+
+## Android
+
+JDK 21 + Android SDK 36 / NDK 28.2.13676358。运行 `node android/prepare.mjs` 装配模型和共用界面，然后 `cd android && ./gradlew assembleDebug assembleRelease lintDebug`。模型可用 `SHENGGE_MODEL_PATH` 指定，始终校验哈希。签名及设备要求见 [Android 模块](../../android/README.md)。
+
 ## iOS
 
 ```sh
 npm run build:ios
 ```
 
-该命令只生成共享播放器脚本和资源。用 Xcode 打开 `ios/Shengge.xcodeproj`；模拟器选择可用 iPhone/iPad，真机选择自己的 Team 和签名。原生构建及 UI 测试命令以 [mobile 工作流](../../.github/workflows/mobile.yml)为可执行参考。未签名设备归档不能直接安装。
+该命令只生成共享播放器脚本和资源。用 Xcode 打开 `ios/Shengge.xcodeproj`；模拟器选择可用 iPhone/iPad，真机选择自己的 Team 和签名。原生构建及 UI 测试命令以 [跨平台工作流](../../.github/workflows/cross-platform.yml)为可执行参考。未签名设备归档不能直接安装。
 
 ## 维护推理运行时
 

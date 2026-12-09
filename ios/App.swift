@@ -4,7 +4,7 @@ import Translation
 @main struct ShenggeApp:App {
  @StateObject private var player=Player()
  @Environment(\.scenePhase) var phase
- var body:some Scene {WindowGroup {Group{if #available(iOS 18.0,*){TranslatedPlayer(p:player)}else{PlayerView(p:player)}}.preferredColorScheme(.dark).onChange(of:phase){value in if value != .active{player.suspend()}}}}
+ var body:some Scene {WindowGroup {Group{if #available(iOS 18.0,*){TranslatedPlayer(p:player)}else{PlayerView(p:player)}}.preferredColorScheme(.dark).onChange(of:phase){value in if value == .background{player.suspend()}}}}
 }
 struct VideoSurface:UIViewRepresentable {
  let web:WKWebView

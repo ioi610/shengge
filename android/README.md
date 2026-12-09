@@ -20,3 +20,15 @@ MediaProjection 由用户主动授权；前台服务只捕获本应用 UID 的�
 - CaptureService.java：前台音轨采集、按停顿切片、推理时暂停防止积压。
 - Whisper.java / cpp：JNI 本机识别。
 - 共用界面：[mobile](../mobile/README.md)。
+
+## 本机签名与后续更新
+
+也可从 CI 取 `app-release-unsigned.apk`，用官方 Android Build Tools 的 apksigner：
+
+```sh
+python3 android/sign-release.py app-release-unsigned.apk --apksigner /path/to/lib/apksigner.jar --out release/Shengge-Android-0.5.0.apk
+```
+
+首次执行在本机 `~/.config/shengge/android-signing/` 创建专用 PKCS12 签名和密码文件，后续必须复用同一套。此目录不在仓库内，应由所有者另外加密备份，不上传公开仓库。该脚本只用文件参数传递密码，不把密码写进命令行或日志。不得把 CI 每次生成的临时 debug 签名当作正式升级身份。
+
+CI 会在 Android 35 x86_64 模拟器安装 Debug 包、检查合集重开恢复，并让实际 JNI 模型转写测试日语音频。该音频仅在测试 APK 中，正式应用不含示例。模拟器结果不代表手机真实网站音轨采集、性能或所有句子的识别精度。

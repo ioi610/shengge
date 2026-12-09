@@ -77,6 +77,18 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           open -a Simulator
           xcodebuild test -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 -project ios/Shengge.xcodeproj -scheme Shengge -configuration Debug -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath build/sim -resultBundlePath build/Practice.xcresult
+      - name: Collect simulator launch diagnostics
+        if: failure()
+        run: |
+          mkdir -p release/ios-diagnostics
+          xcrun simctl spawn booted log show --last 10m --style compact --predicate 'process == "Shengge"' > release/ios-diagnostics/app.log 2>&1 || true
+          xcrun simctl io booted screenshot release/ios-diagnostics/simulator.png || true
+          python3 - <<'PYTHON'
+          import pathlib,shutil
+          for root in [pathlib.Path.home()/'Library/Logs/DiagnosticReports',pathlib.Path.home()/'Library/Developer/CoreSimulator/Devices']:
+              for p in root.rglob('Shengge*.ips'):
+                  shutil.copy2(p,pathlib.Path('release/ios-diagnostics')/p.name)
+          PYTHON
       - name: Archive review artifacts
         if: always()
         run: |
@@ -85,7 +97,11 @@ jobs:
           if [ -d build/Practice.xcresult ]; then ditto -c -k --keepParent build/Practice.xcresult release/Practice.xcresult.zip; fi
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: iOS-candidate, path: release/*.zip}
+        with:
+          name: iOS-candidate
+          path: |
+            release/*.zip
+            release/ios-diagnostics/
   android:
     needs: shared
     runs-on: ubuntu-22.04
@@ -124,7 +140,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           working-directory: android
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: bash test-emulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,4 +149,5 @@ jobs:
             android/app/build/outputs/apk/**/*.apk
             android/app/build/reports/lint-results-debug.html
             android/app/build/reports/androidTests/
+            android/app/build/reports/device/
             android/app/build/outputs/androidTest-results/

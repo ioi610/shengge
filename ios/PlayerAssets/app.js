@@ -60,19 +60,24 @@
       this.record = record;
       record.mastered ??= {};
       record.revealed ??= {};
+      record.targets ??= {};
       record.current = Math.max(0, Math.min(record.current, record.lines.length - 1));
       if (record.firstStageCompleted) this.mode = "cue";
     }
     mode = "watch";
     phase = "idle";
+    reviewKeys;
     get line() {
       return this.record.lines[this.record.current];
     }
     get key() {
       return String(this.line?.startMs);
     }
+    required(line = this.line) {
+      return this.record.targets?.[String(line?.startMs)] ?? this.record.target;
+    }
     get completed() {
-      return this.record.lines.filter((l) => this.record.mastered?.[String(l.startMs)] || (this.record.counts[String(l.startMs)] ?? 0) >= this.record.target).length;
+      return this.record.lines.filter((l) => this.record.mastered?.[String(l.startMs)] || (this.record.counts[String(l.startMs)] ?? 0) >= this.required(l)).length;
     }
     get revealed() {
       return Boolean(this.record.revealed?.[this.key] || this.record.ratings[this.key]);
@@ -114,6 +119,7 @@
       }
       this.mode = mode;
       this.phase = "idle";
+      this.reviewKeys = void 0;
     }
     finishStage() {
       this.setMode("cue");
@@ -126,6 +132,7 @@
       delete this.record.mastered[this.key];
       delete this.record.ratings[this.key];
       delete this.record.revealed[this.key];
+      delete this.record.targets[this.key];
       this.record.firstStageCompleted = false;
       this.phase = "idle";
     }
@@ -136,11 +143,27 @@
     }
     extra() {
       if (!this.line) return;
-      this.record.target = Math.max(this.record.target, (this.record.counts[this.key] ?? 0) + 1);
+      this.record.targets[this.key] = Math.max(this.required(), this.record.counts[this.key] ?? 0) + 1;
       delete this.record.mastered[this.key];
       this.record.firstStageCompleted = false;
     }
+    reviewStuck() {
+      const r = this.record, indices = r.lines.map((l, i2) => i2 > 0 && r.ratings[String(l.startMs)] === "stuck" ? i2 : -1).filter((i2) => i2 >= 0);
+      if (!indices.length) throw Error("\u6CA1\u6709\u9700\u8981\u91CD\u7EC3\u7684\u53E5\u5B50");
+      const i = indices[0];
+      promptEnd(r.lines[i - 1].startMs, r.lines[i - 1].endMs, r.lines[i].startMs, true);
+      this.mode = "cue";
+      this.phase = "idle";
+      this.reviewKeys = new Set(indices.map((i2) => String(r.lines[i2].startMs)));
+      r.current = i;
+    }
     next() {
+      if (this.reviewKeys) {
+        const i = this.record.lines.findIndex((l, i2) => i2 > this.record.current && this.reviewKeys.has(String(l.startMs)));
+        if (i < 0) return false;
+        this.record.current = i;
+        return true;
+      }
       if (this.record.current + 1 < this.record.lines.length) {
         this.record.current++;
         return true;
@@ -158,7 +181,7 @@
       }
     }
     afterGap() {
-      if ((this.record.counts[this.key] ?? 0) < this.record.target && !this.record.mastered[this.key]) return true;
+      if ((this.record.counts[this.key] ?? 0) < this.required() && !this.record.mastered[this.key]) return true;
       return this.next();
     }
     rate(value) {
@@ -399,10 +422,10 @@
     $("cue").classList.toggle("active", s.mode === "cue");
     $("rating").hidden = s.phase !== "rating";
     $("play").textContent = s.phase === "waiting" ? "\u542C\u539F\u58F0" : paused && s.phase !== "gap" ? "\u25B6" : "\u2161";
-    for (const id of ["play", "shadow", "cue", "finish", "site", "recognize"]) $(id).disabled = !ready;
+    for (const id of ["play", "shadow", "cue", "finish", "site", "recognize", "review"]) $(id).disabled = !ready;
     for (const id of ["restart", "master", "extra", "previous", "next"]) $(id).disabled = !ready || !s.line;
     $("progress").style.width = `${s.record.lines.length ? s.completed / s.record.lines.length * 100 : 0}%`;
-    $("status").textContent = s.phase === "gap" ? "\u8F6E\u5230\u4F60\u8DDF\u8BFB" : s.phase === "waiting" ? "\u63A5\u4E0B\u4E00\u53E5" : s.phase === "discovering" ? "\u8BC6\u522B\u89C6\u9891\u4E2D\u7684\u5BF9\u767D\u2026" : `${Math.min(s.record.current + 1, s.record.lines.length)} / ${s.record.lines.length}  \xB7  \u5DF2\u638C\u63E1 ${s.completed}`;
+    $("status").textContent = s.phase === "gap" ? "\u8F6E\u5230\u4F60\u8DDF\u8BFB" : s.phase === "waiting" ? "\u63A5\u4E0B\u4E00\u53E5" : s.phase === "discovering" ? "\u8BC6\u522B\u89C6\u9891\u4E2D\u7684\u5BF9\u767D\u2026" : `${Math.min(s.record.current + 1, s.record.lines.length)} / ${s.record.lines.length}  \xB7  ${s.mode === "shadow" ? `${s.record.counts[s.key] ?? 0}/${s.required()} \u904D` : `\u5DF2\u638C\u63E1 ${s.completed}`}`;
     const list = $("lines");
     list.replaceChildren();
     s.record.lines.forEach((line, i) => {
@@ -503,6 +526,11 @@
     }
     await play(s.phase === "waiting" || s.phase === "rating");
   });
+  $("review").onclick = action(async () => {
+    await stop();
+    session.reviewStuck();
+    await play();
+  });
   $("restart").onclick = action(async () => {
     if (!confirm("\u6E05\u96F6\u672C\u53E5\u6B21\u6570\u5E76\u91CD\u64AD\uFF1F")) return;
     await stop();
@@ -541,6 +569,7 @@
     const n = Number(input("target").value);
     if (!Number.isInteger(n) || n < 1 || n > 100) throw Error("\u6B21\u6570\u4E3A 1\u2013100");
     session.record.target = n;
+    session.record.targets = {};
     session.record.firstStageCompleted = false;
   });
   input("captions").onchange = () => {

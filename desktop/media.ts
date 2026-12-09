@@ -1,3 +1,4 @@
+import {dismissBilibiliLoginPrompts} from './bilibili-login';
 import { VideoAdapter } from '../src/playback/player';
 import { readSubtitleCues } from '../src/captions/subtitles';
 import { resolveSource } from '../src/core/domain';
@@ -21,6 +22,7 @@ let result = {run:'', state:'idle'};
 let timer = 0;
 let clearRange:(()=>void)|undefined;
 
+dismissBilibiliLoginPrompts();
 let theater = true;
 const focusStyle = document.createElement('style');
 focusStyle.textContent = `
@@ -28,6 +30,7 @@ html[data-sg-screen] {background:black!important;overflow:hidden!important}
 html[data-sg-screen] body * {visibility:hidden!important}
 html[data-sg-screen] [data-sg-video] {visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain!important;background:black!important;z-index:2147483647!important}
 html[data-sg-screen] :has([data-sg-video]) {transform:none!important;contain:none!important;clip-path:none!important;overflow:visible!important}
+html[data-sg-screen] .bili-mini-mask, html[data-sg-screen] .bili-mini-mask * {visibility:visible!important}
 html[data-sg-screen] video::cue {color:transparent;background:transparent}`;
 document.head.append(focusStyle);
 

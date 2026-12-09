@@ -11,3 +11,6 @@ test('merging partial captions preserves selected identity, rejects malformed or
 test('shadow playback credit and gap advance are separate',()=>{const s=session();s.setMode('shadow');s.record.target=1;s.phase='playing';s.finished();assert.equal(s.record.current,0);assert.equal(s.phase,'gap');assert.equal(s.record.counts['1000'],1);s.afterGap();assert.equal(s.record.current,1);});
 
 test('cue skip marks the current sentence mastered without inventing repetitions',()=>{const s=session();s.setMode('cue');s.rate('skip');assert.equal(s.record.mastered?.['2500'],true);assert.equal(s.record.counts['2500'],undefined);assert.equal(s.completed,1);});
+
+test('mobile extra practice changes only the current sentence target',()=>{const s=session();s.record.counts['1000']=3;s.record.counts['2500']=3;s.extra();assert.equal(s.required(),4);assert.equal(s.required(s.record.lines[1]),3);assert.equal(s.completed,1);s.restart();assert.equal(s.required(),3);});
+test('review traverses only stuck answers and retains revealed captions',()=>{const s=session();s.record.ratings={'2500':'can','4000':'stuck'};s.reviewStuck();assert.equal(s.line.text,'行こう');assert.equal(s.visible(2),true);s.phase='rating';assert.equal(s.rate('can'),false);assert.throws(()=>s.reviewStuck());});

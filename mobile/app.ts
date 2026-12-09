@@ -27,10 +27,10 @@ function render(){
  const s=session;$('library').hidden=!!s;$('practice').hidden=!s;$('home').hidden=!s;$('fullscreen').hidden=!s;$('title').textContent=s?.record.title??'声格';
  if(!s){const h=$('history');h.replaceChildren();for(const r of history){h.append(button(r.title,()=>open(r.url)));}renderCollections();return;}
  $('shadow').classList.toggle('active',s.mode==='shadow');$('cue').classList.toggle('active',s.mode==='cue');$('rating').hidden=s.phase!=='rating';$('play').textContent=s.phase==='waiting'?'听原声':paused&&s.phase!=='gap'?'▶':'Ⅱ';
- for(const id of ['play','shadow','cue','finish','site','recognize'])($(id) as HTMLButtonElement).disabled=!ready;
+ for(const id of ['play','shadow','cue','finish','site','recognize','review'])($(id) as HTMLButtonElement).disabled=!ready;
  for(const id of ['restart','master','extra','previous','next'])($(id) as HTMLButtonElement).disabled=!ready||!s.line;
  $('progress').style.width=`${s.record.lines.length?s.completed/s.record.lines.length*100:0}%`;
- $('status').textContent=s.phase==='gap'?'轮到你跟读':s.phase==='waiting'?'接下一句':s.phase==='discovering'?'识别视频中的对白…':`${Math.min(s.record.current+1,s.record.lines.length)} / ${s.record.lines.length}  ·  已掌握 ${s.completed}`;
+ $('status').textContent=s.phase==='gap'?'轮到你跟读':s.phase==='waiting'?'接下一句':s.phase==='discovering'?'识别视频中的对白…':`${Math.min(s.record.current+1,s.record.lines.length)} / ${s.record.lines.length}  ·  ${s.mode==='shadow'?`${s.record.counts[s.key]??0}/${s.required()} 遍`:`已掌握 ${s.completed}`}`;
  const list=$('lines');list.replaceChildren();s.record.lines.forEach((line,i)=>{const text=s.visible(i)?line.text??'': '•••';const b=button(`${formatTime(line.startMs)}  ${text}`,async()=>{await stop();s.record.current=s.mode==='cue'?Math.max(1,i):i;await play();});b.classList.toggle('active',i===s.record.current);list.append(b);});
 }
 function renderCollections(){const host=$('collections');host.replaceChildren();for(const c of collections){const card=document.createElement('div');card.className='card';const title=document.createElement('strong');title.textContent=c.name;card.append(row(title,button('改名',async()=>{const v=await edit('合集名称',c.name);if(v?.name)c.name=v.name;}),button('＋',async()=>{const v=await edit('添加视频','',true);if(!v)return;const seen=new Set(c.videos.map(v=>v.videoKey));for(const video of collectionLinks(v.links))if(!seen.has(video.videoKey)){c.videos.push({...video,title:`第 ${c.videos.length+1} 集`});seen.add(video.videoKey);}}),button('删除',async()=>{if(confirm('删除合集？视频学习记录会保留。'))collections=collections.filter(v=>v.id!==c.id);})));c.videos.forEach((v,i)=>card.append(row(button(v.title,()=>open(v.url)),button('改名',async()=>{const n=await edit('本集名称',v.title);if(n?.name)v.title=n.name;}),button('↑',async()=>{if(i>0)[c.videos[i-1],c.videos[i]]=[c.videos[i],c.videos[i-1]];},'上移'),button('×',async()=>{if(confirm('从合集移除此集？'))c.videos.splice(i,1);},'移出合集'))));host.append(card);}}
@@ -42,6 +42,7 @@ $('shadow').onclick=action(async()=>{await stop();session!.setMode('shadow');awa
 $('cue').onclick=action(async()=>{session!.setMode('cue');await stop();await play();});
 $('finish').onclick=action(async()=>{session!.finishStage();await stop();await play();});
 $('play').onclick=action(async()=>{const s=session!;if(s.mode==='watch'){await media('toggle');return;}if(['playing','answering','gap','discovering'].includes(s.phase)){await stop();return;}await play(s.phase==='waiting'||s.phase==='rating');});
+$('review').onclick=action(async()=>{await stop();session!.reviewStuck();await play();});
 $('restart').onclick=action(async()=>{if(!confirm('清零本句次数并重播？'))return;await stop();session!.restart();await play();});
 $('master').onclick=action(async()=>{await stop();const s=session!;if(s.mode==='cue'){if(s.rate('skip'))await play();return;}if(s.master())await play();});
 $('extra').onclick=action(async()=>{session!.extra();await play();});
@@ -49,7 +50,7 @@ $('previous').onclick=action(async()=>{await stop();session!.record.current=Math
 $('next').onclick=action(async()=>{await stop();await advance();});
 $('recognize').onclick=action(async()=>{await stop();session!.setMode('watch');await discover();});
 $('site').onclick=action(()=>media('site'));
-input('target').onchange=action(async()=>{const n=Number(input('target').value);if(!Number.isInteger(n)||n<1||n>100)throw Error('次数为 1–100');session!.record.target=n;session!.record.firstStageCompleted=false;});
+input('target').onchange=action(async()=>{const n=Number(input('target').value);if(!Number.isInteger(n)||n<1||n>100)throw Error('次数为 1–100');session!.record.target=n;session!.record.targets={};session!.record.firstStageCompleted=false;});
 input('captions').onchange=()=>{caption='';};input('translation').onchange=()=>{caption='';};
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-rating]'))b.onclick=action(async()=>{if(session!.rate(b.dataset.rating as 'can'|'stuck'|'skip'))await play();else{session!.phase='idle';note('接话完成');}});
 async function poll(){if(!session||polling||busy)return;polling=true;const s=session,g=generation;try{

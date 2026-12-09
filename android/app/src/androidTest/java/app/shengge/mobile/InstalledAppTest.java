@@ -28,6 +28,7 @@ public class InstalledAppTest {
    js(s,"document.getElementById('create').click()");waitFor(s,"document.getElementById('editor').open");
    js(s,"document.getElementById('name').value='"+name+"';document.getElementById('save-editor').click()");
    waitFor(s,"document.getElementById('collections').textContent.includes('"+name+"')");
+   androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).takeScreenshot(new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getExternalFilesDir(null),"android-home.png"));
   }
   try(var s=ActivityScenario.launch(MainActivity.class)){waitFor(s,"document.getElementById('collections')?.textContent.includes('"+name+"')===true");}
  }
